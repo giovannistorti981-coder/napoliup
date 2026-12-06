@@ -14,12 +14,12 @@ $DEMO = [
     'oh' => [null, [1830, 2500], [1830, 2500], [1830, 2500], [1830, 2630], [1830, 2630], [1800, 2430]],
     'cta' => 'Prenota un tavolo',
     'firma' => [
-      ['Spritz di Posillipo', 'Aperol, prosecco, soda al limone di Sorrento', '10 €', 'Pq6omXyUpWA'],
-      ['Espresso Partenope', 'Vodka, caffè tostato a legna, liquore alle noci', '12 €', 'dw6_vhFoGyo'],
-      ['Vesuvio Negroni', 'Gin, vermouth alle erbe vulcaniche, bitter', '12 €', 'STymCDoVqJI'],
+      ['Spritz di Posillipo', 'Aperol, prosecco, soda al limone di Sorrento', '10 €', '1750124933194-e021f47b5f8b'],
+      ['Espresso Partenope', 'Vodka, caffè tostato a legna, liquore alle noci', '12 €', '1549746434-6331eadece3c'],
+      ['Vesuvio Negroni', 'Gin, vermouth alle erbe vulcaniche, bitter', '12 €', '1638884890569-b9af6dd7bbd8'],
     ],
-    'cover' => 'aHDZ3pzo3S0',
-    'galleria' => ['3Y9srK76i8w', 'b5pmyraaAtw', 'P8gF2f1BH6o', '0DgZCy1hi5o', 'SSh9jI6sw-I', 'FU4Egyl8o2k'],
+    'cover' => '1760982192590-de2b005bb4d5',
+    'galleria' => ['1514361659284-59851c90d011', '1657593091045-3927d4967afe', '1690335008679-1e319b9fa3d8', '1723691805053-5f4747f5021d'],
     'eventi' => [['ven', 'Venerdì', '22:00', 'Vinile & Negroni', 'DJ set solo vinili, selezione soul e italo-disco.'], ['dom', 'Domenica', '18:00', 'Aperitivo al tramonto', 'Tagliere di salumi campani e due drink in terrazza.']],
   ],
   'sorella-luna' => [
@@ -32,12 +32,12 @@ $DEMO = [
     'oh' => [[600, 2030], [600, 2030], [600, 2030], [600, 2030], [600, 2030], [600, 2030], [630, 1400]],
     'cta' => 'Ordina su WhatsApp',
     'firma' => [
-      ['Sfogliatella riccia', 'Ripieno di semola, ricotta e canditi', '1,80 €', 'GQSus83k5oM'],
-      ['Babà al rum', 'Lievitazione naturale, 48 ore', '2,50 €', 'lp9wGFOZTz8'],
-      ['Pastiera', 'Grano, ricotta e fiori d’arancio. Su prenotazione', '24 € / kg', 'qwVGPwmtWsM'],
+      ['Sfogliatella riccia', 'Ripieno di semola, ricotta e canditi', '1,80 €', '1720091382934-fc9fdff94857'],
+      ['Babà al rum', 'Lievitazione naturale, 48 ore', '2,50 €', '1591538519435-4578c3ba26d6'],
+      ['Pastiera', 'Grano, ricotta e fiori d’arancio. Su prenotazione', '24 € / kg', '1710077717714-976db5604dd7'],
     ],
-    'cover' => '19JW5upbJUc',
-    'galleria' => ['e7KYWU5luGg', 'Q5GssbrOLSw', 'o9gyJV8bKiE', 'GQSus83k5oM', 'lp9wGFOZTz8', 'qwVGPwmtWsM'],
+    'cover' => '1738036968926-fbcd5ee11e9c',
+    'galleria' => ['1762829105165-4e736bc13cbf', '1569358170153-a1b1afa32dbf', '1768607844521-663f256da925'],
     'eventi' => [['sab', 'Sabato', '10:00', 'Laboratorio di sfogliatelle', 'Due ore con il nostro pasticciere, per bambini e adulti.'], ['dom', 'Ogni domenica', '07:00', 'Pastiera della domenica', 'Prenotala entro il venerdì, la ritiri ancora tiepida.']],
   ],
 ];
@@ -56,7 +56,7 @@ function foto_demo(string $id, int $w = 1600): ?string {
   $fail = $fail ?? json_leggi("$dir/fail.json");
   if (isset($fail["$id-$w"]) && time() - $fail["$id-$w"] < 86400) return null;
   if (microtime(true) - $t0 > 20) return null; // non bloccare troppo la prima visita
-  $ch = curl_init("https://unsplash.com/photos/$id/download?w=$w&fm=jpg&q=80");
+  $ch = curl_init("https://images.unsplash.com/photo-$id?w=$w&q=78&fm=jpg&fit=crop");
   curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'NapoliUp/1.0']);
   $b = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
   if ($code === 200 && $b && strlen($b) > 15000 && @getimagesizefromstring($b)) { file_put_contents($f, $b); return $u; }
@@ -138,7 +138,7 @@ $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' 
 
   <section class="vt-sec vt-gal">
     <div class="vt-head"><p class="vt-label">Galleria</p><h2>Dentro <?= h($A['n']) ?></h2></div>
-    <div class="vt-mosaic">
+    <div class="vt-mosaic" data-n="<?= count($A['galleria']) ?>">
       <?php foreach ($A['galleria'] as $i => $g) echo '<figure class="m' . $i . '" data-vt>' . img_demo($g, 1200, 'Foto ' . ($i + 1), 'px') . '</figure>'; ?>
     </div>
   </section>

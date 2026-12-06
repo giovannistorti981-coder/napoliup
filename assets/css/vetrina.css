@@ -101,8 +101,7 @@ body.vt{background:var(--vbg)}
 .vt-mosaic figure{margin:0;overflow:hidden;border-radius:16px;background:var(--vbg2);position:relative}
 .vt-mosaic img,.vt-mosaic .vt-noimg{width:100%;height:125%;object-fit:cover;position:absolute;top:-12.5%;left:0}
 .vt-mosaic .m0{grid-column:span 2;grid-row:span 2}
-.vt-mosaic .m3{grid-row:span 2}
-.vt-mosaic .m4{grid-column:span 2}
+.vt-mosaic[data-n="3"] .m1,.vt-mosaic[data-n="3"] .m2,.vt-mosaic[data-n="4"] .m3{grid-column:span 2}
 
 /* eventi */
 .vt-ev{padding-top:clamp(3rem,6vw,5rem)}
@@ -137,7 +136,7 @@ body.vt{background:var(--vbg)}
   .vt-firma-g{grid-template-columns:1fr 1fr}
   .vt-firma-g .vt-item:last-child{grid-column:1/-1}
   .vt-firma-g .vt-item:last-child .vt-item-img{aspect-ratio:16/9}
-  .vt-mosaic{grid-template-columns:1fr 1fr}
+  .vt-mosaic{grid-template-columns:1fr 1fr}.vt-mosaic figure{grid-column:span 1!important}.vt-mosaic .m0{grid-column:1/-1!important;grid-row:span 2}
   .vt-ev-g{grid-template-columns:1fr}
   .vt-map{height:320px}
   .vt-cta .vt-btn:not(.vt-btn-p){display:none}
