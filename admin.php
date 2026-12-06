@@ -30,7 +30,7 @@ if (empty($_SESSION['ok'])) {
   }
   if ($setup) {
     adm_testa('Attivazione'); ?>
-  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">Napoli<b>Up</b></span></a><h1>Attiva il pannello</h1>
+  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">napoli<b>up</b></span></a><h1>Attiva il pannello</h1>
   <p class="muted">Primo accesso: inserisci il codice di attivazione che hai ricevuto e scegli la password del pannello.</p>
   <?php if ($err) echo '<div class="msg err">' . h($err) . '</div>'; ?>
   <form class="form" method="post"><label>Codice di attivazione<input name="codice" required autocomplete="off"></label><label>Nuova password (min. 10 caratteri)<input type="password" name="pw1" minlength="10" required autocomplete="new-password"></label><label>Ripeti la password<input type="password" name="pw2" minlength="10" required autocomplete="new-password"></label><button class="btn btn-block">Attiva</button></form></div></section></body></html><?php
@@ -43,7 +43,7 @@ if (empty($_SESSION['ok'])) {
     else { $marcar(); $err = 'Password errata.'; }
   }
   adm_testa('Accesso'); ?>
-  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">Napoli<b>Up</b></span></a><h1>Pannello di gestione</h1>
+  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">napoli<b>up</b></span></a><h1>Pannello di gestione</h1>
   <?php if ($err) echo '<div class="msg err">' . h($err) . '</div>'; ?>
   <form class="form" method="post"><label>Password<input type="password" name="pw" autofocus required autocomplete="current-password"></label><button class="btn btn-block">Entra</button></form></div></section></body></html><?php
   exit;
@@ -232,7 +232,7 @@ function opts($arr, $sel, $multi = false) { $o = ''; foreach ($arr as $k => $v) 
 
 adm_testa('Pannello');
 ?>
-<header class="adm-top"><a class="brand" href="/" target="_blank"><?= logo_svg(32) ?><span class="brand-w">Napoli<b>Up</b></span></a><span class="adm-tag">Pannello di gestione</span><nav><a href="/" target="_blank">Vedi il sito ↗</a><a href="?esci=1">Esci</a></nav></header>
+<header class="adm-top"><a class="brand" href="/" target="_blank"><?= logo_svg(32) ?><span class="brand-w">napoli<b>up</b></span></a><span class="adm-tag">Pannello di gestione</span><nav><a href="/" target="_blank">Vedi il sito ↗</a><a href="?esci=1">Esci</a></nav></header>
 <div class="adm">
 <?php if ($msg) echo '<div class="msg ok">' . h($msg) . '</div>'; ?>
 <div class="kpi">

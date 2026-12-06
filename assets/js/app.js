@@ -1,4 +1,4 @@
-// NapoliUp – comportamenti lato browser (nessuna libreria esterna, mappe con Leaflet ospitato in locale)
+// NapoliUp – comportamenti lato browser (Leaflet, GSAP e Swiper ospitati in locale)
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -120,7 +120,7 @@
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(function (pos) {
         var c = [pos.coords.latitude, pos.coords.longitude];
-        L.circleMarker(c, { radius: 9, color: '#fff', weight: 3, fillColor: '#2c8fd6', fillOpacity: 1 }).addTo(m).bindPopup('Sei qui');
+        L.circleMarker(c, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a7cc1', fillOpacity: 1 }).addTo(m).bindPopup('Sei qui');
         m.setView(c, 16);
       }, function () { alert('Non riusciamo a leggere la tua posizione: controlla i permessi del browser.'); }, { enableHighAccuracy: true, timeout: 10000 });
     }
@@ -129,4 +129,57 @@
 
   // «vicino a me» dalla home
   $$('[data-vicino]').forEach(function (b) { b.addEventListener('click', function () { location.href = '/mappa/?vicino=1'; }); });
+
+  // ---------- animazioni (GSAP + ScrollTrigger) e carosello (Swiper)
+  var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (window.Swiper && $('.vetrina-sw')) {
+    new Swiper('.vetrina-sw', {
+      slidesPerView: 1.15, spaceBetween: 16, grabCursor: true, speed: 550,
+      autoplay: calmo ? false : { delay: 4800, disableOnInteraction: true, pauseOnMouseEnter: true },
+      pagination: { el: '.sw-pag', clickable: true },
+      navigation: { prevEl: '.sw-prev', nextEl: '.sw-next' },
+      a11y: { prevSlideMessage: 'Precedenti', nextSlideMessage: 'Successivi' },
+      breakpoints: { 560: { slidesPerView: 2.1 }, 860: { slidesPerView: 3, spaceBetween: 20 }, 1100: { slidesPerView: 4, spaceBetween: 22 } }
+    });
+  }
+
+  // parola che ruota nel titolo
+  var rot = $('.rot[data-rot]');
+  if (rot && !calmo) {
+    var parole = JSON.parse(rot.getAttribute('data-rot')), ir = 0;
+    setInterval(function () {
+      ir = (ir + 1) % parole.length;
+      if (window.gsap) {
+        gsap.to(rot, { y: -14, opacity: 0, duration: .3, ease: 'power2.in', onComplete: function () {
+          rot.textContent = parole[ir];
+          gsap.fromTo(rot, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .45, ease: 'power3.out' });
+        } });
+      } else rot.textContent = parole[ir];
+    }, 2800);
+  }
+
+  if (window.gsap && !calmo) {
+    if (window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+    // skyline disegnata a mano
+    $$('.skyline .sk-line').forEach(function (p, i) {
+      var l = p.getTotalLength ? p.getTotalLength() : 0; if (!l) return;
+      gsap.fromTo(p, { strokeDasharray: l, strokeDashoffset: l }, { strokeDashoffset: 0, duration: 2.2, delay: .2 + i * .15, ease: 'power2.inOut' });
+    });
+    gsap.from('.skyline .sk-fill', { opacity: 0, duration: 1.6, delay: 1.2 });
+    gsap.from('.skyline .sk-sun', { y: 40, opacity: 0, duration: 1.6, delay: .8, ease: 'power3.out' });
+    gsap.from('.hero-in > *', { y: 26, opacity: 0, duration: .8, stagger: .08, ease: 'power3.out' });
+    // contatori
+    $$('[data-count]').forEach(function (el) {
+      var n = parseInt(el.getAttribute('data-count'), 10) || 0, o = { v: 0 };
+      gsap.to(o, { v: n, duration: 1.8, delay: .5, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(o.v).toLocaleString('it-IT'); } });
+    });
+    // comparsa allo scroll
+    if (window.ScrollTrigger) {
+      var sel = '.sec-head, .sec h2, .cat-card, .grid > .card, .q-group, .plan, .faq-sec details, .map-teaser, .side-box';
+      var els = $$(sel).filter(function (e) { return !e.closest('.hero'); });
+      gsap.set(els, { opacity: 0, y: 24 });
+      ScrollTrigger.batch(els, { start: 'top 92%', once: true, onEnter: function (b) { gsap.to(b, { opacity: 1, y: 0, duration: .7, stagger: .06, ease: 'power3.out', overwrite: true }); } });
+    }
+  }
 })();

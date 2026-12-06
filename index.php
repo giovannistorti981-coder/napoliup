@@ -6,12 +6,12 @@ $perCat = conteggi($d, 'cat');
 $perQ = conteggi($d, 'q');
 $vetrina = array_values(array_filter($d, fn($x) => !empty($x['dest'])));
 shuffle($vetrina);
-if (count($vetrina) < 8) { // completa con le schede più ricche (foto, verificate)
+if (count($vetrina) < 12) { // completa con le schede più ricche (foto, verificate)
   $altri = array_filter($d, fn($x) => empty($x['dest']) && (!empty($x['fotos']) || !empty($x['v'])));
   $altri = ordenar($altri);
-  $vetrina = array_merge($vetrina, array_slice($altri, 0, 8 - count($vetrina)));
+  $vetrina = array_merge($vetrina, array_slice($altri, 0, 12 - count($vetrina)));
 }
-$vetrina = array_slice($vetrina, 0, 8);
+$vetrina = array_slice($vetrina, 0, 12);
 $P = piani();
 
 $FAQ = [
@@ -26,25 +26,34 @@ cabecera('NapoliUp – Tutte le attività di Napoli, quartiere per quartiere',
   ['body' => 'home']);
 ?>
 <section class="hero">
-  <div class="hero-bg" aria-hidden="true">
-    <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice"><path d="M0 420V300c120-10 210-40 320-40 90 0 150 22 230 22 70 0 130-120 210-205 22-24 40-32 58-32s34 8 52 26l38 40c18 18 34 26 56 26 40 0 70-28 106-28 60 0 110 120 180 180 50 40 110 50 190 50v81z" fill="rgba(255,255,255,.06)"/><path d="M0 420v-70c160 0 260-30 420-30s240 40 420 40 300-50 600-50v110z" fill="rgba(44,143,214,.18)"/></svg>
-  </div>
+  <svg class="skyline" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle class="sk-sun" cx="1265" cy="92" r="26" fill="#f2b33d"/>
+    <path class="sk-fill" d="M720 236C840 204 920 120 985 104c26-6 36 20 58 20 24 0 42-48 80-48 52 0 120 108 317 160z" fill="rgba(255,255,255,.06)"/>
+    <path class="sk-line" d="M720 236C840 204 920 120 985 104c26-6 36 20 58 20 24 0 42-48 80-48 52 0 120 108 317 160"/>
+    <path class="sk-line" d="M120 236v-20h44v-14h26v-12h28v12h66v10h40v9h36v15"/>
+    <path class="sk-line" d="M560 236c3-24 1-44-8-64M552 172c-34 2-62-6-66-16 10-14 44-20 74-18 30-2 62 6 66 18-6 12-40 18-74 16z"/>
+    <path class="sk-line sk-h" d="M0 236h1440"/>
+    <path class="sk-line sk-w" d="M60 258q30-10 60 0t60 0 60 0 60 0M820 272q30-10 60 0t60 0 60 0M1180 256q30-10 60 0t60 0"/>
+  </svg>
   <div class="hero-in">
     <p class="eyebrow">La guida alle attività di Napoli</p>
-    <h1>Tutta Napoli,<br><em>a portata di mano.</em></h1>
-    <p class="lead">Ristoranti, pizzerie, bar, negozi, professionisti e posti dove dormire: <?= $tot ? '<b>' . num($tot) . ' attività</b>' : 'tutte le attività' ?> nei 31 quartieri della città, con mappa, orari e contatti.</p>
+    <h1>Tutta Napoli,<br><span class="rot" aria-live="polite" data-rot='["quartiere dopo quartiere","pizzeria dopo pizzeria","caffè dopo caffè","bottega dopo bottega","vicolo dopo vicolo"]'>quartiere dopo quartiere</span></h1>
+    <p class="lead">Ristoranti, pizzerie, bar, negozi, professionisti e posti dove dormire, con mappa, orari, social e contatti diretti.</p>
     <form class="hero-search" action="/cerca/" method="get" role="search">
       <label class="hs-f hs-q"><span>Cosa cerchi</span><input name="s" type="search" placeholder="Pizza fritta, barbiere, sfogliatella…" autocomplete="off"></label>
       <label class="hs-f"><span>Categoria</span><select name="cat"><option value="">Tutte</option><?php foreach (CATEGORIE as $k => $c) echo '<option value="' . $k . '">' . h($c[0]) . '</option>'; ?></select></label>
       <label class="hs-f"><span>Quartiere</span><select name="q"><option value="">Tutta Napoli</option><?php $qs = QUARTIERI; uasort($qs, fn($a, $b) => strcmp($a[0], $b[0])); foreach ($qs as $k => $q) echo '<option value="' . $k . '">' . h($q[0]) . '</option>'; ?></select></label>
       <button class="btn btn-lg" type="submit"><?= icona('search', 20) ?> Cerca</button>
     </form>
-    <div class="hero-quick"><span>Più cercati:</span>
+    <div class="hero-quick">
       <a href="<?= url_cat('pizzerie') ?>">🍕 Pizzerie</a><a href="<?= url_cat('pasticcerie-gelaterie') ?>">🥐 Sfogliatelle e babà</a><a href="<?= url_q('chiaia', 'pub-locali') ?>">🍸 Aperitivo a Chiaia</a><a href="<?= url_cat('hotel') ?>">🛏️ Dove dormire</a>
       <button type="button" class="chip-near" data-vicino><?= icona('pin', 15) ?> Vicino a me</button>
     </div>
+    <div class="hero-stats"><div><b data-count="<?= $tot ?>"><?= num($tot) ?></b><span>attività</span></div><div><b data-count="31">31</b><span>quartieri</span></div><div><b data-count="14">14</b><span>categorie</span></div></div>
   </div>
 </section>
+<div class="marquee" aria-hidden="true"><div class="mq-track"><?php $mq = ['Pizza a portafoglio', 'Sfogliatella riccia', 'Caffè sospeso', 'Presepi di San Gregorio Armeno', 'Lungomare Caracciolo', 'Babà al rum', 'Cuoppo di frittura', 'Botteghe artigiane', 'Spaccanapoli', 'Tramonto a Posillipo', 'Pastiera', 'Sartoria napoletana'];
+  $r = ''; foreach ($mq as $m) $r .= '<span>' . h($m) . '</span><i>✦</i>'; echo $r . $r; ?></div></div>
 
 <?= banner_slot('home') ?>
 
@@ -60,7 +69,8 @@ cabecera('NapoliUp – Tutte le attività di Napoli, quartiere per quartiere',
 <?php if ($vetrina): ?>
 <section class="sec sec-tint" id="vetrina">
   <div class="sec-h row"><div><p class="eyebrow">In vetrina</p><h2>Scelti per te questa settimana</h2></div><a class="btn-ghost" href="/pubblicita/">Vuoi esserci anche tu?</a></div>
-  <div class="grid"><?php foreach ($vetrina as $x) echo tarjeta($x); ?></div>
+  <div class="swiper vetrina-sw"><div class="swiper-wrapper"><?php foreach ($vetrina as $x) echo '<div class="swiper-slide">' . tarjeta($x) . '</div>'; ?></div>
+    <div class="sw-nav"><button type="button" class="sw-prev" aria-label="Precedenti">‹</button><div class="sw-pag"></div><button type="button" class="sw-next" aria-label="Successivi">›</button></div></div>
 </section>
 <?php endif; ?>
 

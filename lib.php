@@ -8,7 +8,7 @@ const TIT_FILE = PRIV . '/titolari.json';
 const BAN_FILE = PRIV . '/banner.json';
 const STAT_FILE = PRIV . '/statistiche.json';
 const PER_PAGINA = 24;
-const VER = '1';
+const VER = '2';
 
 set_exception_handler(function ($e) {
   error_log('NapoliUp: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -448,7 +448,7 @@ function tarjeta(array $x, bool $conQ = true): string {
   $cat = CATEGORIE[$x['cat']] ?? CATEGORIE['servizi'];
   $img = img_attivita($x);
   $u = h(url_att($x));
-  $o = '<article class="card' . (!empty($x['dest']) ? ' is-dest' : '') . '" data-id="' . h($x['id']) . '">';
+  $o = '<article class="card ph-' . h($x['cat']) . (!empty($x['dest']) ? ' is-dest' : '') . '" data-id="' . h($x['id']) . '">';
   $o .= '<a class="card-media' . ($img ? '' : ' no-img') . '" href="' . $u . '" tabindex="-1" aria-hidden="true">';
   $o .= $img ? '<img src="' . h($img) . '" alt="" loading="lazy">' : '<span class="ph ph-' . h($x['cat']) . '"><i>' . $cat[1] . '</i></span>';
   if (!empty($x['dest'])) $o .= '<span class="pill pill-gold">' . icona('star', 13) . ' In vetrina</span>';
@@ -502,10 +502,10 @@ function briciole(array $b) {
 
 // ---------------------------------------------------------------- Layout
 function logo_svg($s = 40) {
-  return '<svg class="logo-mark" width="' . $s . '" height="' . $s . '" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#0d2a4a"/>'
-    . '<path d="M6 37 18.5 20.5c1-1.3 2.3-1.3 3.3 0l2.2 2.9 2.2-2.9c1-1.3 2.3-1.3 3.3 0L42 37z" fill="#2c8fd6"/>'
-    . '<path d="M6 37h36v3.5H6z" fill="#e9573f"/>'
-    . '<path d="M24 7.5 30 14h-3.6v6.5h-4.8V14H18z" fill="#f4b740"/></svg>';
+  static $n = 0; $n++; $g = 'lg' . $n; $c = 'lc' . $n;
+  return '<svg class="logo-mark" width="' . $s . '" height="' . $s . '" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="' . $g . '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1aa0e6"/><stop offset="1" stop-color="#0866a6"/></linearGradient><clipPath id="' . $c . '"><circle cx="24" cy="19.5" r="11"/></clipPath></defs>'
+    . '<path d="M24 2.5c9.7 0 17.5 7.6 17.5 17 0 12.4-14.6 24.6-16.3 26a1.9 1.9 0 0 1-2.4 0C21.1 44.1 6.5 31.9 6.5 19.5c0-9.4 7.8-17 17.5-17z" fill="url(#' . $g . ')"/><circle cx="24" cy="19.5" r="11" fill="#fff"/>'
+    . '<g clip-path="url(#' . $c . ')"><circle class="lm-sun" cx="28.6" cy="13.6" r="2.6" fill="#f2b33d"/><path d="M10 27.5c3.8-2 6.2-6.6 9-7.9 1.3-.6 2 1.2 3 1.2 1.2 0 2.3-3.6 4.3-3.6 2.7 0 5.7 6.5 11.7 10.3V32H10z" fill="#0b2b4a"/><path d="M12 27.8q2-1.2 4 0t4 0 4 0 4 0 4 0 4 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></svg>';
 }
 function cabecera($title, $desc, $canon, $extra = '', array $opt = []) {
   $og = $opt['og'] ?? SITE . '/assets/img/og.jpg';
@@ -529,12 +529,13 @@ function cabecera($title, $desc, $canon, $extra = '', array $opt = []) {
 <meta property="og:url" content="<?= h(SITE . $canon) ?>">
 <meta property="og:image" content="<?= h($og) ?>">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d2a4a">
+<meta name="theme-color" content="#0b1f33">
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/vendor/swiper/swiper-bundle.min.css">
 <?php if (!empty($opt['mappa'])): ?><link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="/assets/vendor/markercluster/MarkerCluster.css"><link rel="stylesheet" href="/assets/vendor/markercluster/MarkerCluster.Default.css">
 <?php endif; ?>
 <link rel="stylesheet" href="/assets/css/napoliup.css?v=<?= VER ?>">
@@ -548,7 +549,7 @@ function cabecera($title, $desc, $canon, $extra = '', array $opt = []) {
 <a class="skip" href="#main">Vai al contenuto</a>
 <header class="top" id="top">
   <div class="top-in">
-    <a href="/" class="brand" aria-label="NapoliUp, home"><?= logo_svg(38) ?><span class="brand-w">Napoli<b>Up</b></span></a>
+    <a href="/" class="brand" aria-label="NapoliUp, home"><?= logo_svg(38) ?><span class="brand-w">napoli<b>up</b></span></a>
     <form class="top-search" action="/cerca/" method="get" role="search"><?= icona('search', 18) ?><input name="s" type="search" placeholder="Cerca pizzerie, barbieri, B&amp;B…" aria-label="Cerca su NapoliUp" value="<?= h($_GET['s'] ?? '') ?>"></form>
     <nav class="top-nav" aria-label="Menu principale">
       <a href="/#categorie">Categorie</a>
@@ -586,7 +587,7 @@ function pie(array $opt = []) {
 <footer class="foot">
   <div class="foot-in">
     <div class="foot-brand">
-      <a href="/" class="brand"><?= logo_svg(36) ?><span class="brand-w">Napoli<b>Up</b></span></a>
+      <a href="/" class="brand"><?= logo_svg(36) ?><span class="brand-w">napoli<b>up</b></span></a>
       <p>La guida a tutte le attività di Napoli: <?= num($tot) ?> indirizzi tra ristoranti, pizzerie, negozi, servizi e luoghi da scoprire, quartiere per quartiere.</p>
       <div class="foot-soc"><?= social_napoliup() ?></div>
     </div>
@@ -608,6 +609,9 @@ function pie(array $opt = []) {
 </div>
 <?php if (!empty($opt['mappa'])): ?><script src="/assets/vendor/leaflet/leaflet.js" defer></script><script src="/assets/vendor/markercluster/leaflet.markercluster.js" defer></script>
 <?php endif; ?>
+<script src="/assets/vendor/gsap/gsap.min.js" defer></script>
+<script src="/assets/vendor/gsap/ScrollTrigger.min.js" defer></script>
+<script src="/assets/vendor/swiper/swiper-bundle.min.js" defer></script>
 <script src="/assets/js/app.js?v=<?= VER ?>" defer></script>
 </body>
 </html>

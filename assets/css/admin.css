@@ -33,6 +33,6 @@
 .ed .full{grid-column:1/-1}
 .adm details summary{cursor:pointer;color:var(--sea-d);font-size:.85rem;margin-top:.3rem}
 .b-thumb{width:140px;height:auto;border-radius:6px;margin-bottom:.4rem;border:1px solid var(--line)}
-.osm-log{margin-top:1rem;background:#0d2a4a;color:#cfe3f5;border-radius:12px;padding:1rem 1.2rem;font:500 .85rem/1.6 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
+.osm-log{margin-top:1rem;background:#0b1f33;color:#cfe3f5;border-radius:12px;padding:1rem 1.2rem;font:500 .85rem/1.6 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
 .osm-log p{margin:0}
 .adm select[multiple]{min-height:120px}
