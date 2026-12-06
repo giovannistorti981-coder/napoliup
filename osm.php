@@ -14,7 +14,7 @@ function overpass(string $q) {
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query(['data' => $q]), CURLOPT_RETURNTRANSFER => true,
       CURLOPT_TIMEOUT => 170, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_USERAGENT => 'NapoliUp/1.0 (+https://napoliup.it)', CURLOPT_ENCODING => '']);
     $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $e = curl_error($ch); curl_close($ch);
-    if ($code === 200 && $r) { $j = json_decode($r, true); if (isset($j['elements'])) return $j['elements']; }
+    if ($code === 200 && $r) { $j = json_decode($r, true); if (isset($j['elements']) && !($j['elements'] === [] && !empty($j['remark']))) return $j['elements']; if (!empty($j['remark'])) $r = $j['remark']; }
     $err .= " | $u: HTTP $code $e " . mb_substr(preg_replace('~\s+~', ' ', strip_tags((string)$r)), 0, 160);
   }
   throw new RuntimeException('OpenStreetMap non risponde (' . trim($err, ' |') . '). Riprova tra qualche minuto.');
