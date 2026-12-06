@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin.php
+Disallow: /area/
+Disallow: /cerca/
+Disallow: /b/
+Disallow: /privado/
+Sitemap: https://napoliup.it/sitemap.xml

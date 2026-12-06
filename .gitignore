@@ -1,0 +1,6 @@
+# dati generati sul server: mai nel repository
+privado/*
+!privado/.htaccess
+!privado/setup.php
+uploads/*
+!uploads/.htaccess

@@ -1,0 +1,381 @@
+<?php
+// Pannello di gestione NapoliUp
+require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/osm.php';
+session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Strict']);
+session_name('nupadm');
+session_start();
+header('X-Robots-Tag: noindex, nofollow');
+$hash = cfg('admin_hash', '');
+
+if (isset($_GET['esci'])) { session_destroy(); header('Location: admin.php'); exit; }
+function adm_testa($titolo) { ?><!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title><?= h($titolo) ?> – NapoliUp admin</title><link rel="icon" href="/assets/img/icon.svg"><link rel="stylesheet" href="/assets/css/napoliup.css?v=<?= VER ?>"><link rel="stylesheet" href="/assets/css/admin.css?v=<?= VER ?>"></head><body class="adm-body"><?php }
+
+// ---- accesso (con freno ai tentativi)
+if (empty($_SESSION['ok'])) {
+  $err = '';
+  $setup = !$hash;
+  if ($setup && $_SERVER['REQUEST_METHOD'] === 'POST') { // primo avvio: si sceglie la password con il codice ricevuto
+    [$bloq, $marcar] = freno('setup', 5, 3600);
+    $imp = @include PRIV . '/setup.php';
+    $n1 = (string)($_POST['pw1'] ?? '');
+    if ($bloq) $err = 'Troppi tentativi. Riprova tra un\'ora.';
+    elseif (!is_string($imp) || !hash_equals($imp, hash('sha256', strtoupper(trim($_POST['codice'] ?? ''))))) { $marcar(); $err = 'Codice di attivazione non valido.'; }
+    elseif (strlen($n1) < 10 || $n1 !== ($_POST['pw2'] ?? '')) $err = 'La password deve avere almeno 10 caratteri e coincidere.';
+    else {
+      file_put_contents(PRIV . '/config.php', "<?php\nreturn " . var_export(['admin_hash' => password_hash($n1, PASSWORD_DEFAULT)], true) . ";\n", LOCK_EX);
+      session_regenerate_id(true); $_SESSION['ok'] = 1; $_SESSION['csrf'] = bin2hex(random_bytes(16)); $_SESSION['msg'] = 'Pannello attivato ✔ Completa le Impostazioni (email, WhatsApp, social) e avvia l\'importazione delle attività.';
+      header('Location: admin.php?tab=imp'); exit;
+    }
+  }
+  if ($setup) {
+    adm_testa('Attivazione'); ?>
+  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">Napoli<b>Up</b></span></a><h1>Attiva il pannello</h1>
+  <p class="muted">Primo accesso: inserisci il codice di attivazione che hai ricevuto e scegli la password del pannello.</p>
+  <?php if ($err) echo '<div class="msg err">' . h($err) . '</div>'; ?>
+  <form class="form" method="post"><label>Codice di attivazione<input name="codice" required autocomplete="off"></label><label>Nuova password (min. 10 caratteri)<input type="password" name="pw1" minlength="10" required autocomplete="new-password"></label><label>Ripeti la password<input type="password" name="pw2" minlength="10" required autocomplete="new-password"></label><button class="btn btn-block">Attiva</button></form></div></section></body></html><?php
+    exit;
+  }
+  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    [$bloq, $marcar] = freno('admin', 8, 900);
+    if ($bloq) $err = 'Troppi tentativi. Riprova tra 15 minuti.';
+    elseif (password_verify($_POST['pw'] ?? '', $hash)) { session_regenerate_id(true); $_SESSION['ok'] = 1; $_SESSION['csrf'] = bin2hex(random_bytes(16)); header('Location: admin.php'); exit; }
+    else { $marcar(); $err = 'Password errata.'; }
+  }
+  adm_testa('Accesso'); ?>
+  <section class="auth"><div class="card-f"><a class="brand" href="/"><?= logo_svg(40) ?><span class="brand-w">Napoli<b>Up</b></span></a><h1>Pannello di gestione</h1>
+  <?php if ($err) echo '<div class="msg err">' . h($err) . '</div>'; ?>
+  <form class="form" method="post"><label>Password<input type="password" name="pw" autofocus required autocomplete="current-password"></label><button class="btn btn-block">Entra</button></form></div></section></body></html><?php
+  exit;
+}
+$csrf = $_SESSION['csrf'];
+$C = h($csrf);
+function adm_ok() { return hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? ''); }
+
+// ---- importazione OpenStreetMap (chiamate AJAX, un quartiere per volta)
+if (($_POST['a'] ?? '') === 'osm') {
+  header('Content-Type: application/json; charset=utf-8');
+  if (!adm_ok()) { echo json_encode(['err' => 'Sessione scaduta']); exit; }
+  @set_time_limit(300); ignore_user_abort(true);
+  try {
+    $step = (int)($_POST['step'] ?? 0);
+    if ($step === 0) { $l = osm_quartieri(); echo json_encode(['tot' => count($l), 'nomi' => array_column($l, 'nome')]); exit; }
+    $l = json_leggi(OSM_QFILE);
+    if (!isset($l[$step - 1])) { echo json_encode(['fine' => true]); exit; }
+    [$n, $a, $e] = osm_importa_quartiere($l[$step - 1]);
+    json_scrivi(PRIV . '/osm_ultimo.json', ['data' => date('c'), 'step' => $step, 'tot' => count($l)]);
+    echo json_encode(['nome' => $l[$step - 1]['nome'], 'nuove' => $n, 'agg' => $a, 'el' => $e, 'totale' => count(cargar_fresco())]);
+  } catch (Throwable $ex) { echo json_encode(['err' => $ex->getMessage()]); }
+  exit;
+}
+function cargar_fresco() { return json_leggi(DATA_FILE); }
+
+// ---- esportazione CSV dei titolari
+if (isset($_GET['csv'])) {
+  $tit = cargar_tit(); $d = cargar(); $porId = array_column($d, null, 'id');
+  header('Content-Type: text/csv; charset=UTF-8');
+  header('Content-Disposition: attachment; filename="titolari-napoliup-' . date('Y-m-d') . '.csv"');
+  $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
+  fputcsv($o, ['Nome', 'Email', 'Telefono', 'Attività', 'Quartiere', 'Stato', 'Piano', 'Scadenza', 'Interesse', 'Registrato', 'Ultimo accesso'], ';');
+  foreach ($tit as $u) {
+    $L = $porId[$u['scheda'] ?? ''] ?? ($u['bozza'] ?? []);
+    fputcsv($o, [$u['contatto'], $u['email'], $u['tel'] ?? '', $L['n'] ?? '', quartiere_nome($L['q'] ?? ''), $u['stato'], piani()[piano_di($u)]['nome'], $u['scade'] ?? '', $u['interesse'] ?? '', substr($u['creato'], 0, 10), substr($u['ultimo'] ?? '', 0, 10)], ';');
+  }
+  exit;
+}
+
+// ---- azioni
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if (!adm_ok()) { http_response_code(400); exit('Sessione scaduta: torna indietro e ricarica.'); }
+  $a = $_POST['a'] ?? ''; $msg = '';
+  $u = $_POST['u'] ?? '';
+  // -- titolari
+  if (str_starts_with($a, 't_')) {
+    $msg = modifica_tit(function (&$tit) use ($a, $u) {
+      if (!isset($tit[$u])) return 'Titolare non trovato.';
+      $T = &$tit[$u];
+      if ($a === 't_approva') {
+        return modifica_attivita(function (&$d) use (&$T, $u) {
+          $b = $T['bozza'] ?? []; $li = null;
+          $dest = $T['rivendica'] ?? ($T['scheda'] ?? null);
+          if ($dest && ($i = trova($d, $dest)) !== null && (empty($d[$i]['own']) || $d[$i]['own'] === $u)) $li = $i;
+          if ($li !== null) { // rivendica una scheda esistente: si uniscono i dati
+            $prima = $d[$li]['d'] ?? '';
+            $d[$li] = array_merge($d[$li], array_filter($b, fn($v) => $v !== '' && $v !== []));
+            if (($d[$li]['d'] ?? '') !== $prima) $d[$li]['_geo'] = 1;
+          } else {
+            $b['id'] = nuevo_id($d, $b['n'] . '-' . quartiere_nome($b['q'] ?? '')); $b['_geo'] = 1;
+            $d[] = $b; $li = count($d) - 1;
+          }
+          $d[$li]['own'] = $u; $d[$li]['v'] = true; $d[$li]['man'] = 1; $d[$li]['dest'] = piano_di($T) === 'vetrina'; $d[$li]['act'] = date('c');
+          if (!empty($d[$li]['_geo']) && ($g = geocodifica($d[$li]))) { $d[$li]['lat'] = $g[0]; $d[$li]['lon'] = $g[1]; unset($d[$li]['_geo']); }
+          $T['scheda'] = $d[$li]['id']; $T['stato'] = 'attiva'; $T['rivendica'] = null; unset($T['bozza']);
+          enviar_mail($T['email'], 'La tua scheda su NapoliUp è online', "Ciao {$T['contatto']},\n\nla scheda di {$d[$li]['n']} è ora pubblicata su NapoliUp:\n" . SITE . url_att($d[$li]) . "\n\nPuoi aggiornare foto, orari e contatti quando vuoi dall'Area attività:\n" . SITE . "/area/\n\nNapoliUp · napoliup.it");
+          return 'Pubblicata: ' . $d[$li]['n'];
+        });
+      }
+      if ($a === 't_rifiuta') { $T['stato'] = 'rifiutata'; return 'Segnata come non pubblicata.'; }
+      if ($a === 't_piano') {
+        $T['piano'] = $_POST['piano'] === 'vetrina' ? 'vetrina' : 'gratis';
+        $T['scade'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['scade'] ?? '') ? $_POST['scade'] : null;
+        $vet = piano_di($T) === 'vetrina'; $sid = $T['scheda'] ?? '';
+        if ($sid) modifica_attivita(function (&$d) use ($sid, $vet) { if (($i = trova($d, $sid)) !== null) $d[$i]['dest'] = $vet; });
+        return 'Piano di ' . $T['email'] . ': ' . piani()[piano_di($T)]['nome'] . ($T['scade'] ? ' fino al ' . date('d/m/Y', strtotime($T['scade'])) : '');
+      }
+      if ($a === 't_pw') {
+        $nuova = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10);
+        $T['hash'] = password_hash($nuova, PASSWORD_DEFAULT);
+        return 'Nuova password per ' . $T['email'] . ': ' . $nuova . '  (comunicala al titolare: la vedi solo ora)';
+      }
+      if ($a === 't_elimina') {
+        modifica_attivita(function (&$d) use ($u) { foreach ($d as $i => $x) if (($x['own'] ?? '') === $u) unset($d[$i]['own']); });
+        $e = $T['email']; unset($T); unset($tit[$u]); return 'Account eliminato: ' . $e;
+      }
+      return '';
+    });
+  }
+  // -- attività
+  elseif (in_array($a, ['v', 'dest', 'elimina', 'modifica', 'nuova', 'geo'], true)) {
+    $id = $_POST['id'] ?? '';
+    $msg = modifica_attivita(function (&$d) use ($a, $id) {
+      if ($a === 'nuova') {
+        $n = ['n' => limpiar($_POST['n'] ?? '', 120), 'cat' => isset(CATEGORIE[$_POST['cat'] ?? '']) ? $_POST['cat'] : 'servizi', 'q' => isset(QUARTIERI[$_POST['q'] ?? '']) ? $_POST['q'] : 'san-lorenzo',
+          'sub' => limpiar($_POST['sub'] ?? '', 60), 'd' => limpiar($_POST['d'] ?? '', 160), 'tel' => limpiar($_POST['tel'] ?? '', 40), 'web' => limpiar($_POST['web'] ?? '', 200), 'v' => !empty($_POST['v']), 'dest' => false, 'man' => 1, 'act' => date('c')];
+        if (!$n['n']) return 'Inserisci almeno il nome.';
+        if (!$n['sub']) $n['sub'] = CATEGORIE[$n['cat']][0];
+        $n['id'] = nuevo_id($d, $n['n'] . '-' . QUARTIERI[$n['q']][0]);
+        if ($g = geocodifica($n)) { $n['lat'] = $g[0]; $n['lon'] = $g[1]; }
+        $d[] = $n; return 'Aggiunta: ' . $n['n'] . (!empty($n['lat']) ? '' : ' (posizione sulla mappa non trovata)');
+      }
+      if ($a === 'geo') {
+        $fatti = 0; $t0 = time();
+        foreach ($d as $i => $x) {
+          if (empty($x['_geo']) && !empty($x['lat'])) continue;
+          if (time() - $t0 > 20) break;
+          if ($g = geocodifica($x)) { $d[$i]['lat'] = $g[0]; $d[$i]['lon'] = $g[1]; $fatti++; }
+          unset($d[$i]['_geo']);
+        }
+        return "Posizionate sulla mappa $fatti attività.";
+      }
+      if (($i = trova($d, $id)) === null) return 'Attività non trovata.';
+      if ($a === 'v' || $a === 'dest') { $d[$i][$a] = empty($d[$i][$a]); $d[$i]['man'] = 1; return 'Aggiornata: ' . $d[$i]['n']; }
+      if ($a === 'elimina') { $n = $d[$i]['n']; foreach ($d[$i]['fotos'] ?? [] as $f) borrar_archivo($f); array_splice($d, $i, 1); return 'Eliminata: ' . $n; }
+      if ($a === 'modifica') {
+        foreach (['n' => 120, 'sub' => 60, 'd' => 160, 'cap' => 10, 'tel' => 40, 'wa' => 40, 'web' => 200, 'email' => 120, 'desc' => 2000, 'tag' => 200] as $k => $m) $d[$i][$k] = limpiar($_POST[$k] ?? '', $m);
+        foreach (['fb', 'ig', 'tt'] as $k) $d[$i][$k] = social_limpio($k, $_POST[$k] ?? '');
+        if ($d[$i]['web'] && !preg_match('~^https?://~i', $d[$i]['web'])) $d[$i]['web'] = 'https://' . $d[$i]['web'];
+        if (isset(CATEGORIE[$_POST['cat'] ?? ''])) $d[$i]['cat'] = $_POST['cat'];
+        if (isset(QUARTIERI[$_POST['q'] ?? ''])) $d[$i]['q'] = $_POST['q'];
+        if (!empty($_FILES['foto']['tmp_name']) && ($r = subir_imagen($_FILES['foto'], $d[$i]['id']))) { $d[$i]['fotos'] = $d[$i]['fotos'] ?? []; array_unshift($d[$i]['fotos'], $r); }
+        if (!empty($_POST['regeo']) && ($g = geocodifica($d[$i]))) { $d[$i]['lat'] = $g[0]; $d[$i]['lon'] = $g[1]; }
+        $d[$i]['man'] = 1; $d[$i]['act'] = date('c');
+        return 'Salvata: ' . $d[$i]['n'];
+      }
+      return '';
+    });
+  }
+  // -- banner
+  elseif (in_array($a, ['b_salva', 'b_elimina', 'b_onoff'], true)) {
+    $msg = con_blocco(BAN_FILE, function (&$B) use ($a) {
+      $id = preg_replace('/[^a-z0-9]/', '', $_POST['bid'] ?? '');
+      $k = null; foreach ($B as $i => $b) if ($b['id'] === $id) $k = $i;
+      if ($a === 'b_elimina' && $k !== null) { borrar_archivo($B[$k]['img']); borrar_archivo($B[$k]['img_m'] ?? ''); $t = $B[$k]['titolo']; array_splice($B, $k, 1); return 'Banner eliminato: ' . $t; }
+      if ($a === 'b_onoff' && $k !== null) { $B[$k]['on'] = empty($B[$k]['on']); return 'Banner ' . ($B[$k]['on'] ? 'attivato' : 'sospeso') . ': ' . $B[$k]['titolo']; }
+      if ($a === 'b_salva') {
+        $b = $k !== null ? $B[$k] : ['id' => bin2hex(random_bytes(5)), 'creato' => date('c'), 'on' => true, 'img' => ''];
+        $b['titolo'] = limpiar($_POST['titolo'] ?? '', 100) ?: 'Banner';
+        $b['cliente'] = limpiar($_POST['cliente'] ?? '', 100);
+        $b['url'] = limpiar($_POST['url'] ?? '', 300);
+        if ($b['url'] && !preg_match('~^https?://~i', $b['url'])) $b['url'] = 'https://' . $b['url'];
+        $b['alt'] = limpiar($_POST['alt'] ?? '', 150);
+        $b['pos'] = isset(POS_BANNER[$_POST['pos'] ?? '']) ? $_POST['pos'] : 'home';
+        $b['dal'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['dal'] ?? '') ? $_POST['dal'] : '';
+        $b['al'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['al'] ?? '') ? $_POST['al'] : '';
+        $b['cat'] = array_values(array_intersect((array)($_POST['bcat'] ?? []), array_keys(CATEGORIE)));
+        $b['q'] = array_values(array_intersect((array)($_POST['bq'] ?? []), array_keys(QUARTIERI)));
+        $b['prezzo'] = limpiar($_POST['prezzo'] ?? '', 40);
+        foreach (['img' => 'img', 'img_m' => 'img_m'] as $campo => $f) if (!empty($_FILES[$f]['tmp_name'])) {
+          if ($r = subir_imagen($_FILES[$f], 'banner', 2400)) { borrar_archivo($b[$campo] ?? ''); $b[$campo] = $r; } else return 'Immagine non valida: usa JPG, PNG o WEBP fino a 8 MB.';
+        }
+        if (!$b['img']) return 'Carica l\'immagine del banner.';
+        if ($k !== null) $B[$k] = $b; else $B[] = $b;
+        return 'Banner salvato: ' . $b['titolo'];
+      }
+      return '';
+    });
+  }
+  // -- impostazioni
+  elseif ($a === 'imp') {
+    $imp = [];
+    foreach (['prezzo_vetrina' => 40, 'email_contatto' => 120, 'email_notifiche' => 120, 'whatsapp_vendite' => 40, 'social_ig' => 200, 'social_fb' => 200, 'social_tt' => 200, 'ga_id' => 30] as $k => $m) $imp[$k] = limpiar($_POST[$k] ?? '', $m);
+    json_scrivi(PRIV . '/impostazioni.json', $imp);
+    $n1 = (string)($_POST['pw1'] ?? '');
+    if ($n1 !== '') {
+      if (strlen($n1) < 10 || $n1 !== ($_POST['pw2'] ?? '')) $msg = 'Impostazioni salvate, ma la nuova password non è valida (min. 10 caratteri, ripetuta uguale).';
+      else { $cf = @include PRIV . '/config.php'; $cf = is_array($cf) ? $cf : []; $cf['admin_hash'] = password_hash($n1, PASSWORD_DEFAULT);
+        file_put_contents(PRIV . '/config.php', "<?php\nreturn " . var_export($cf, true) . ";\n", LOCK_EX); $msg = 'Impostazioni e password salvate ✔'; }
+    } else $msg = 'Impostazioni salvate ✔';
+  }
+  $_SESSION['msg'] = $msg;
+  header('Location: admin.php?' . http_build_query(array_filter(['tab' => $_POST['tab'] ?? '', 's' => $_POST['ret_s'] ?? '', 'p' => $_POST['ret_p'] ?? ''])) . (isset($_POST['ancla']) ? '#' . $_POST['ancla'] : '')); exit;
+}
+
+// ---- dati per il pannello
+$msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
+$tab = $_GET['tab'] ?? 'titolari';
+$d = cargar(); $tit = cargar_tit(); $B = json_leggi(BAN_FILE); $BS = json_leggi(PRIV . '/banner_stat.json');
+$porId = array_column($d, null, 'id');
+$nAttesa = count(array_filter($tit, fn($u) => $u['stato'] === 'attesa'));
+$osmU = json_leggi(PRIV . '/osm_ultimo.json');
+$hid = fn($a, $extra = '') => '<input type="hidden" name="csrf" value="' . $GLOBALS['C'] . '"><input type="hidden" name="a" value="' . $a . '"><input type="hidden" name="tab" value="' . h($GLOBALS['tab']) . '">' . $extra;
+function opts($arr, $sel, $multi = false) { $o = ''; foreach ($arr as $k => $v) $o .= '<option value="' . h($k) . '"' . (($multi ? in_array($k, (array)$sel, true) : $k === $sel) ? ' selected' : '') . '>' . h($v[0]) . '</option>'; return $o; }
+
+adm_testa('Pannello');
+?>
+<header class="adm-top"><a class="brand" href="/" target="_blank"><?= logo_svg(32) ?><span class="brand-w">Napoli<b>Up</b></span></a><span class="adm-tag">Pannello di gestione</span><nav><a href="/" target="_blank">Vedi il sito ↗</a><a href="?esci=1">Esci</a></nav></header>
+<div class="adm">
+<?php if ($msg) echo '<div class="msg ok">' . h($msg) . '</div>'; ?>
+<div class="kpi">
+  <div><b><?= num(count($d)) ?></b>attività</div>
+  <div><b><?= num(count(array_filter($d, fn($x) => !empty($x['v'])))) ?></b>verificate</div>
+  <div><b><?= num(count(array_filter($d, fn($x) => !empty($x['dest'])))) ?></b>in vetrina</div>
+  <div><b><?= count($tit) ?></b>titolari<?= $nAttesa ? ' <em>' . $nAttesa . ' da approvare</em>' : '' ?></div>
+  <div><b><?= count(array_filter($B, fn($b) => !empty($b['on']))) ?></b>banner attivi</div>
+</div>
+<nav class="tabs">
+  <?php foreach (['titolari' => 'Titolari' . ($nAttesa ? " ($nAttesa)" : ''), 'banner' => 'Banner', 'attivita' => 'Attività', 'import' => 'Importa da OpenStreetMap', 'imp' => 'Impostazioni'] as $k => $l) echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>'; ?>
+</nav>
+
+<?php if ($tab === 'titolari'):
+  $ord = $tit; uasort($ord, fn($a, $b) => [$a['stato'] === 'attesa' ? 0 : 1, $b['creato']] <=> [$b['stato'] === 'attesa' ? 0 : 1, $a['creato']]); ?>
+<section><div class="sec-row"><h2>Titolari e abbonamenti</h2><a class="btn-ghost btn-sm" href="?csv=1">⬇ Esporta contatti (CSV)</a></div>
+<?php if (!$ord) echo '<p class="muted">Nessun titolare registrato per ora. Le attività si registrano da <a href="/registra/" target="_blank">/registra/</a>.</p>'; else { ?>
+<div class="tbl"><table><tr><th>Titolare</th><th>Attività</th><th>Stato e piano</th><th>Azioni</th></tr>
+<?php foreach ($ord as $u):
+  $L = !empty($u['scheda']) && isset($porId[$u['scheda']]) ? $porId[$u['scheda']] : ($u['bozza'] ?? []);
+  $riv = !empty($u['rivendica']) && isset($porId[$u['rivendica']]) ? $porId[$u['rivendica']] : null; $pk = piano_di($u); ?>
+<tr id="t-<?= h($u['id']) ?>"><td><b><?= h($u['contatto']) ?></b><br><a href="mailto:<?= h($u['email']) ?>"><?= h($u['email']) ?></a><?= !empty($u['tel']) ? '<br><a href="https://wa.me/' . h(numero_wa($u['tel'])) . '" target="_blank">' . h($u['tel']) . '</a>' : '' ?><br><small>reg. <?= h(substr($u['creato'], 0, 10)) ?> · ultimo accesso <?= h(substr($u['ultimo'] ?? '', 0, 10)) ?></small></td>
+<td><b><?= h($L['n'] ?? '?') ?></b><br><?= h(($L['d'] ?? '') . ' · ' . quartiere_nome($L['q'] ?? '')) ?><br><small><?= h(CATEGORIE[$L['cat'] ?? '']['0'] ?? '') ?> · <?= count($L['fotos'] ?? []) ?> foto · <?= array_filter($L['hor'] ?? []) ? 'orari ✔' : 'senza orari' ?></small>
+<?= $riv ? '<br><span class="pill">Rivendica: ' . h($riv['n']) . '</span>' : '' ?><?= !empty($u['note']) ? '<br><small>📝 ' . h($u['note']) . '</small>' : '' ?><?= !empty($u['scheda']) ? '<br><a href="' . h(url_att($L)) . '" target="_blank">vedi scheda ↗</a>' : '' ?></td>
+<td><?= ['attesa' => '⏳ da approvare', 'attiva' => '✅ pubblicata', 'rifiutata' => '✖ non pubblicata'][$u['stato']] ?? h($u['stato']) ?><br>Piano: <b><?= h(piani()[$pk]['nome']) ?></b><?= !empty($u['scade']) ? '<br><small>scade il ' . h(date('d/m/Y', strtotime($u['scade']))) . '</small>' : '' ?><br><small>interesse: <?= h($u['interesse'] ?? '') ?></small></td>
+<td><form method="post" class="row2"><?= $hid('', '<input type="hidden" name="u" value="' . h($u['id']) . '"><input type="hidden" name="ancla" value="t-' . h($u['id']) . '">') ?>
+<?php if ($u['stato'] !== 'attiva'): ?><button class="ok" name="a" value="t_approva"><?= $riv ? '✔ Approva e collega' : '✔ Pubblica' ?></button><?php if ($u['stato'] === 'attesa'): ?><button class="no" name="a" value="t_rifiuta">✖ Rifiuta</button><?php endif; endif; ?>
+<button name="a" value="t_pw">🔑 Nuova password</button>
+<button name="a" value="t_elimina" class="no" onclick="return confirm('Eliminare l\'account di <?= h(addslashes($u['email'])) ?>? La scheda resta online senza titolare.')">🗑</button></form>
+<form method="post" class="row2 mt"><?= $hid('t_piano', '<input type="hidden" name="u" value="' . h($u['id']) . '"><input type="hidden" name="ancla" value="t-' . h($u['id']) . '">') ?>
+<select name="piano"><option value="gratis"<?= ($u['piano'] ?? '') !== 'vetrina' ? ' selected' : '' ?>>Scheda base</option><option value="vetrina"<?= ($u['piano'] ?? '') === 'vetrina' ? ' selected' : '' ?>>In Vetrina</option></select>
+<label class="inl">fino al <input type="date" name="scade" value="<?= h($u['scade'] ?? date('Y-m-d', strtotime('+1 year'))) ?>"></label><button class="ok">Salva piano</button></form></td></tr>
+<?php endforeach; ?></table></div><?php } ?>
+</section>
+
+<?php elseif ($tab === 'banner'):
+  $ed = null; if (!empty($_GET['b'])) foreach ($B as $b) if ($b['id'] === $_GET['b']) $ed = $b; ?>
+<section><h2>Banner ospitati</h2>
+<p class="muted">Carica i banner dei clienti, scegli dove mostrarli e per quanto tempo. Se più banner condividono la stessa posizione, ruotano a ogni visita. Visualizzazioni e clic sono contati in automatico.</p>
+<div class="tbl"><table><tr><th>Banner</th><th>Posizione</th><th>Periodo</th><th>Risultati</th><th></th></tr>
+<?php if (!$B) echo '<tr><td colspan="5" class="muted">Nessun banner caricato.</td></tr>';
+foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c'] ?? 0; $oggi = date('Y-m-d');
+  $stato = empty($b['on']) ? 'sospeso' : ((!empty($b['al']) && $b['al'] < $oggi) ? 'scaduto' : ((!empty($b['dal']) && $b['dal'] > $oggi) ? 'programmato' : 'attivo')); ?>
+<tr><td><img class="b-thumb" src="<?= h($b['img']) ?>" alt=""><b><?= h($b['titolo']) ?></b><br><small><?= h($b['cliente']) ?><?= $b['prezzo'] ? ' · ' . h($b['prezzo']) : '' ?></small><br><small><?= h($b['url']) ?></small></td>
+<td><?= h(POS_BANNER[$b['pos']][0]) ?><?= $b['cat'] ? '<br><small>Categorie: ' . h(implode(', ', array_map(fn($k) => CATEGORIE[$k][0], $b['cat']))) . '</small>' : '' ?><?= $b['q'] ? '<br><small>Quartieri: ' . h(implode(', ', array_map('quartiere_nome', $b['q']))) . '</small>' : '' ?></td>
+<td><span class="pill <?= $stato === 'attivo' ? 'pill-ok' : '' ?>"><?= $stato ?></span><br><small><?= $b['dal'] ? date('d/m/Y', strtotime($b['dal'])) : 'da subito' ?> → <?= $b['al'] ? date('d/m/Y', strtotime($b['al'])) : 'senza scadenza' ?></small></td>
+<td><?= num($imp) ?> visualizzazioni<br><?= num($cl) ?> clic · CTR <?= $imp ? number_format($cl / $imp * 100, 2, ',', '') : '0' ?>%</td>
+<td><a class="b" href="?tab=banner&amp;b=<?= h($b['id']) ?>#form-b">Modifica</a>
+<form method="post" class="row2 mt"><?= $hid('b_onoff', '<input type="hidden" name="bid" value="' . h($b['id']) . '">') ?><button><?= empty($b['on']) ? '▶ Attiva' : '⏸ Sospendi' ?></button></form>
+<form method="post" class="row2 mt" onsubmit="return confirm('Eliminare il banner?')"><?= $hid('b_elimina', '<input type="hidden" name="bid" value="' . h($b['id']) . '">') ?><button class="no">🗑</button></form></td></tr>
+<?php endforeach; ?></table></div>
+
+<h3 id="form-b"><?= $ed ? 'Modifica banner' : 'Nuovo banner' ?></h3>
+<form class="form box" method="post" enctype="multipart/form-data"><?= $hid('b_salva', $ed ? '<input type="hidden" name="bid" value="' . h($ed['id']) . '">' : '') ?>
+  <div class="row"><label>Titolo interno *<input name="titolo" required maxlength="100" value="<?= h($ed['titolo'] ?? '') ?>" placeholder="Pizzeria Da Mario – dicembre"></label><label>Cliente<input name="cliente" maxlength="100" value="<?= h($ed['cliente'] ?? '') ?>"></label><label>Prezzo pattuito (nota interna)<input name="prezzo" maxlength="40" value="<?= h($ed['prezzo'] ?? '') ?>"></label></div>
+  <div class="row"><label>Link di destinazione<input name="url" maxlength="300" value="<?= h($ed['url'] ?? '') ?>" placeholder="https://"></label><label>Testo alternativo (accessibilità)<input name="alt" maxlength="150" value="<?= h($ed['alt'] ?? '') ?>"></label></div>
+  <div class="row"><label>Posizione<select name="pos"><?php foreach (POS_BANNER as $k => $p) echo '<option value="' . $k . '"' . (($ed['pos'] ?? '') === $k ? ' selected' : '') . '>' . h($p[0]) . ' – ' . h($p[1]) . '</option>'; ?></select></label>
+    <label>Dal<input type="date" name="dal" value="<?= h($ed['dal'] ?? '') ?>"></label><label>Al<input type="date" name="al" value="<?= h($ed['al'] ?? '') ?>"></label></div>
+  <div class="row"><label>Solo in queste categorie (facoltativo, Ctrl per più scelte)<select name="bcat[]" multiple size="5"><?= opts(CATEGORIE, $ed['cat'] ?? [], true) ?></select></label>
+    <label>Solo in questi quartieri (facoltativo)<select name="bq[]" multiple size="5"><?= opts(QUARTIERI, $ed['q'] ?? [], true) ?></select></label></div>
+  <div class="row"><label>Immagine desktop <?= $ed ? '(lascia vuoto per non cambiarla)' : '*' ?><input type="file" name="img" accept="image/*" <?= $ed ? '' : 'required' ?>></label><label>Immagine mobile (facoltativa, verticale o quadrata)<input type="file" name="img_m" accept="image/*"></label></div>
+  <div class="row2"><button class="btn">Salva banner</button><?php if ($ed): ?><a class="btn-ghost" href="?tab=banner">Annulla</a><?php endif; ?></div>
+</form>
+</section>
+
+<?php elseif ($tab === 'attivita'):
+  $s = limpiar($_GET['s'] ?? '', 80); $fc = $_GET['fc'] ?? ''; $fq = $_GET['fq'] ?? ''; $fs = $_GET['fs'] ?? '';
+  $l = filtra($d, ['s' => $s, 'cat' => isset(CATEGORIE[$fc]) ? $fc : '', 'q' => isset(QUARTIERI[$fq]) ? $fq : '']);
+  if ($fs === 'v') $l = array_filter($l, fn($x) => !empty($x['v'])); elseif ($fs === 'dest') $l = array_filter($l, fn($x) => !empty($x['dest']));
+  elseif ($fs === 'own') $l = array_filter($l, fn($x) => !empty($x['own'])); elseif ($fs === 'nogeo') $l = array_filter($l, fn($x) => empty($x['lat']));
+  $l = ordenar($l); $pg = max(1, (int)($_GET['p'] ?? 1)); $tot = count($l); $vis = array_slice($l, ($pg - 1) * 50, 50);
+  $senzaGeo = count(array_filter($d, fn($x) => empty($x['lat']) || !empty($x['_geo']))); ?>
+<section><h2>Attività</h2>
+<form class="row2 box" method="get"><input type="hidden" name="tab" value="attivita"><input name="s" value="<?= h($s) ?>" placeholder="Cerca nome, via, tipo…">
+<select name="fc"><option value="">Tutte le categorie</option><?= opts(CATEGORIE, $fc) ?></select><select name="fq"><option value="">Tutti i quartieri</option><?= opts(QUARTIERI, $fq) ?></select>
+<select name="fs"><option value="">Tutte</option><?php foreach (['v' => 'Verificate', 'dest' => 'In vetrina', 'own' => 'Con titolare', 'nogeo' => 'Senza mappa'] as $k => $v) echo '<option value="' . $k . '"' . ($fs === $k ? ' selected' : '') . '>' . $v . '</option>'; ?></select><button class="ok">Filtra</button> <span class="muted"><?= num($tot) ?> risultati</span></form>
+<?php if ($senzaGeo): ?><form method="post" class="row2 box"><?= $hid('geo') ?><span><?= $senzaGeo ?> attività non sono ancora sulla mappa.</span><button class="ok">📍 Posiziona sulla mappa (circa 15 per volta)</button></form><?php endif; ?>
+<div class="tbl"><table><tr><th>Attività</th><th>Quartiere</th><th>Stato</th></tr>
+<?php foreach ($vis as $x): $rid = 'r-' . $x['id']; ?>
+<tr id="<?= h($rid) ?>"><td><b><?= h($x['n']) ?></b> <small class="muted"><?= h($x['sub'] ?? '') ?></small><br><small><?= h($x['d'] ?? '') ?><?= !empty($x['own']) ? ' · 👤 con titolare' : '' ?><?= !empty($x['osm']) ? ' · OSM' : '' ?></small> · <a href="<?= h(url_att($x)) ?>" target="_blank">apri ↗</a>
+<details><summary>modifica</summary><form method="post" class="ed" enctype="multipart/form-data"><?= $hid('modifica', '<input type="hidden" name="id" value="' . h($x['id']) . '"><input type="hidden" name="ancla" value="' . h($rid) . '"><input type="hidden" name="ret_s" value="' . h($s) . '"><input type="hidden" name="ret_p" value="' . $pg . '">') ?>
+<label>Nome<input name="n" value="<?= h($x['n']) ?>"></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, $x['cat']) ?></select></label><label>Tipo<input name="sub" value="<?= h($x['sub'] ?? '') ?>"></label><label>Quartiere<select name="q"><?= opts(QUARTIERI, $x['q'] ?? '') ?></select></label>
+<label>Indirizzo<input name="d" value="<?= h($x['d'] ?? '') ?>"></label><label>CAP<input name="cap" value="<?= h($x['cap'] ?? '') ?>"></label><label>Telefono<input name="tel" value="<?= h($x['tel'] ?? '') ?>"></label><label>WhatsApp<input name="wa" value="<?= h($x['wa'] ?? '') ?>"></label>
+<label>Sito<input name="web" value="<?= h($x['web'] ?? '') ?>"></label><label>Email<input name="email" value="<?= h($x['email'] ?? '') ?>"></label><label>Instagram<input name="ig" value="<?= h($x['ig'] ?? '') ?>"></label><label>Facebook<input name="fb" value="<?= h($x['fb'] ?? '') ?>"></label><label>TikTok<input name="tt" value="<?= h($x['tt'] ?? '') ?>"></label>
+<label>Parole chiave<input name="tag" value="<?= h($x['tag'] ?? '') ?>"></label><label class="full">Descrizione<textarea name="desc" rows="3"><?= h($x['desc'] ?? '') ?></textarea></label><label>Nuova foto di copertina<input type="file" name="foto" accept="image/*"></label>
+<label class="inl"><input type="checkbox" name="regeo" value="1"> ricalcola posizione</label><button class="ok">Salva</button></form></details></td>
+<td><?= h(quartiere_nome($x['q'] ?? '')) ?><br><small><?= !empty($x['lat']) ? '📍 sulla mappa' : '— senza mappa' ?></small></td>
+<td><form method="post" class="row2"><?= $hid('', '<input type="hidden" name="id" value="' . h($x['id']) . '"><input type="hidden" name="ancla" value="' . h($rid) . '"><input type="hidden" name="ret_s" value="' . h($s) . '"><input type="hidden" name="ret_p" value="' . $pg . '">') ?>
+<button name="a" value="v" class="<?= !empty($x['v']) ? 'ok' : '' ?>">✔ Verificata</button><button name="a" value="dest" class="<?= !empty($x['dest']) ? 'on' : '' ?>">★ Vetrina</button><button name="a" value="elimina" class="no" onclick="return confirm('Eliminare <?= h(addslashes($x['n'])) ?>?')">🗑</button></form></td></tr>
+<?php endforeach; ?></table></div>
+<?php if ($tot > 50) { echo '<nav class="pag">'; for ($k = 1; $k <= ceil($tot / 50); $k++) echo $k === $pg ? '<b>' . $k . '</b>' : '<a href="?' . h(http_build_query(['tab' => 'attivita', 's' => $s, 'fc' => $fc, 'fq' => $fq, 'fs' => $fs, 'p' => $k])) . '">' . $k . '</a>'; echo '</nav>'; } ?>
+<h3>Aggiungi un'attività a mano</h3>
+<form method="post" class="form box"><?= $hid('nuova') ?>
+<div class="row"><label>Nome *<input name="n" required></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, 'ristoranti') ?></select></label><label>Tipo (es. Trattoria)<input name="sub"></label><label>Quartiere<select name="q"><?= opts(QUARTIERI, 'san-lorenzo') ?></select></label></div>
+<div class="row"><label>Indirizzo<input name="d" placeholder="Via dei Tribunali, 32"></label><label>Telefono<input name="tel"></label><label>Sito o Instagram<input name="web"></label><label class="inl"><input type="checkbox" name="v" value="1" checked> verificata</label></div>
+<button class="btn">Aggiungi</button></form>
+</section>
+
+<?php elseif ($tab === 'import'): ?>
+<section><h2>Importa le attività di Napoli da OpenStreetMap</h2>
+<p>Scarica ristoranti, pizzerie, bar, negozi, professionisti, hotel e servizi di <b>tutti i quartieri di Napoli</b> dalla mappa aperta OpenStreetMap (licenza ODbL, citata nel footer). Le schede importate risultano <b>«da verificare»</b> finché un titolare non le rivendica o non le verifichi tu.</p>
+<ul class="muted"><li>Puoi ripetere l'importazione quando vuoi per aggiornare i dati: le schede con titolare o modificate a mano non vengono sovrascritte, si completano solo i campi vuoti.</li><li>Ci vogliono alcuni minuti: lascia la pagina aperta fino alla fine.</li></ul>
+<?php if ($osmU) echo '<p class="muted">Ultima importazione: ' . h(date('d/m/Y H:i', strtotime($osmU['data']))) . ' (' . (int)$osmU['step'] . ' di ' . (int)$osmU['tot'] . ' zone)</p>'; ?>
+<button class="btn btn-lg" id="osmGo" data-csrf="<?= $C ?>">Avvia l'importazione</button>
+<div id="osmLog" class="osm-log" hidden></div>
+</section>
+<script>
+document.getElementById('osmGo').addEventListener('click', async function () {
+  const b = this, log = document.getElementById('osmLog'), csrf = b.dataset.csrf;
+  b.disabled = true; log.hidden = false; log.innerHTML = '';
+  const riga = t => { const p = document.createElement('p'); p.textContent = t; log.appendChild(p); log.scrollTop = log.scrollHeight; return p; };
+  const chiama = async step => { const f = new FormData(); f.append('a', 'osm'); f.append('csrf', csrf); f.append('step', step); const r = await fetch('admin.php', { method: 'POST', body: f }); return r.json(); };
+  try {
+    riga('Leggo i quartieri di Napoli…');
+    const z = await chiama(0); if (z.err) throw new Error(z.err);
+    riga('Trovate ' + z.tot + ' zone. Inizio a importare.');
+    for (let i = 1; i <= z.tot; i++) {
+      const p = riga('(' + i + '/' + z.tot + ') ' + z.nomi[i - 1] + '…');
+      let r, tent = 0;
+      do { r = await chiama(i); tent++; if (r.err && tent < 3) { p.textContent += ' riprovo…'; await new Promise(s => setTimeout(s, 8000)); } } while (r.err && tent < 3);
+      if (r.err) { p.textContent += ' ✖ ' + r.err; continue; }
+      p.textContent = '(' + i + '/' + z.tot + ') ' + r.nome + ': ' + r.nuove + ' nuove, ' + r.agg + ' aggiornate · totale ' + r.totale;
+      await new Promise(s => setTimeout(s, 1500));
+    }
+    riga('✔ Importazione completata.');
+  } catch (e) { riga('✖ ' + e.message); }
+  b.disabled = false; b.textContent = 'Ripeti l\'importazione';
+});
+</script>
+
+<?php elseif ($tab === 'imp'): $I = cfg(); ?>
+<section><h2>Impostazioni</h2>
+<form class="form box" method="post"><?= $hid('imp') ?>
+  <h3>Piani e contatti commerciali</h3>
+  <div class="row"><label>Prezzo In Vetrina (come appare sul sito)<input name="prezzo_vetrina" value="<?= h($I['prezzo_vetrina'] ?? '99 € / anno') ?>"></label><label>WhatsApp per le richieste di Vetrina e banner<input name="whatsapp_vendite" value="<?= h($I['whatsapp_vendite'] ?? '') ?>" placeholder="+39 3…"></label></div>
+  <div class="row"><label>Email pubblica di contatto<input name="email_contatto" value="<?= h($I['email_contatto'] ?? '') ?>"></label><label>Email dove ricevere le nuove registrazioni<input name="email_notifiche" value="<?= h($I['email_notifiche'] ?? '') ?>"></label></div>
+  <h3>Profili social di NapoliUp (appaiono nel footer)</h3>
+  <div class="row row3"><label>Instagram<input name="social_ig" value="<?= h($I['social_ig'] ?? '') ?>" placeholder="https://instagram.com/napoliup"></label><label>Facebook<input name="social_fb" value="<?= h($I['social_fb'] ?? '') ?>" placeholder="https://facebook.com/napoliup"></label><label>TikTok<input name="social_tt" value="<?= h($I['social_tt'] ?? '') ?>" placeholder="https://tiktok.com/@napoliup"></label></div>
+  <h3>Statistiche</h3>
+  <label>ID Google Analytics 4 (facoltativo, si attiva solo dopo il consenso cookie)<input name="ga_id" value="<?= h($I['ga_id'] ?? '') ?>" placeholder="G-XXXXXXX"></label>
+  <h3>Password del pannello</h3>
+  <div class="row"><label>Nuova password (min. 10 caratteri)<input type="password" name="pw1" autocomplete="new-password"></label><label>Ripeti<input type="password" name="pw2" autocomplete="new-password"></label></div>
+  <button class="btn">Salva impostazioni</button>
+</form></section>
+<?php endif; ?>
+</div></body></html>

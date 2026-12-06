@@ -1,0 +1,132 @@
+// NapoliUp – comportamenti lato browser (nessuna libreria esterna, mappe con Leaflet ospitato in locale)
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // ---- menu mobile
+  var burger = $('.burger'), mob = $('#menuMob');
+  if (burger && mob) burger.addEventListener('click', function () {
+    var open = burger.getAttribute('aria-expanded') === 'true';
+    burger.setAttribute('aria-expanded', String(!open)); mob.hidden = open;
+  });
+
+  // ---- consenso cookie (Google Analytics solo dopo «Accetta»)
+  var CK = 'nup_ck', box = $('#cookie');
+  function leggi() { var m = document.cookie.match(/(?:^|; )nup_ck=([01])/); return m ? m[1] : null; }
+  function scrivi(v) { document.cookie = CK + '=' + v + '; Max-Age=' + 60 * 60 * 24 * 182 + '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); }
+  function avviaGA() {
+    if (!window.GA_ID || window._ga) return; window._ga = 1;
+    var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(window.GA_ID); document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', window.GA_ID, { anonymize_ip: true });
+  }
+  var scelta = leggi();
+  if (scelta === '1') avviaGA();
+  if (box && scelta === null && window.GA_ID) box.hidden = false;
+  if (box) box.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ck]'); if (!b) return;
+    scrivi(b.dataset.ck); box.hidden = true; if (b.dataset.ck === '1') avviaGA();
+  });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-cookie-open]')) { e.preventDefault(); if (box) box.hidden = false; } });
+
+  // ---- statistiche anonime dei contatti dalle schede
+  var scheda = $('[data-scheda]');
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-ev]'); if (!a) return;
+    var card = a.closest('[data-id]'); var id = scheda ? scheda.dataset.scheda : (card ? card.dataset.id : '');
+    if (!id) return;
+    var f = new FormData(); f.append('id', id); f.append('t', a.dataset.ev);
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/evento.php', f))) fetch('/evento.php', { method: 'POST', body: f, keepalive: true });
+  });
+
+  // ---- condividi
+  $$('[data-share]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var url = b.dataset.url, t = b.dataset.title;
+      if (navigator.share) { navigator.share({ title: t, text: t + ' su NapoliUp', url: url }).catch(function () {}); return; }
+      window.open('https://wa.me/?text=' + encodeURIComponent(t + ' su NapoliUp\n' + url), '_blank', 'noopener');
+    });
+  });
+
+  // ---- galleria foto (lightbox)
+  if (window.GALLERIA) {
+    var foto = window.GALLERIA, idx = 0, lb;
+    function mostra(i) {
+      idx = (i + foto.length) % foto.length;
+      if (!lb) {
+        lb = document.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'dialog');
+        lb.innerHTML = '<img alt=""><button class="x" aria-label="Chiudi">✕</button><button class="pv" aria-label="Precedente">‹</button><button class="nx" aria-label="Successiva">›</button><span></span>';
+        lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('x')) chiudi(); else if (e.target.classList.contains('pv')) mostra(idx - 1); else if (e.target.classList.contains('nx')) mostra(idx + 1); });
+        document.addEventListener('keydown', function (e) { if (!lb.parentNode) return; if (e.key === 'Escape') chiudi(); if (e.key === 'ArrowLeft') mostra(idx - 1); if (e.key === 'ArrowRight') mostra(idx + 1); });
+      }
+      $('img', lb).src = foto[idx]; $('span', lb).textContent = (idx + 1) + ' / ' + foto.length;
+      $$('.pv,.nx', lb).forEach(function (b) { b.hidden = foto.length < 2; });
+      if (!lb.parentNode) document.body.appendChild(lb);
+    }
+    function chiudi() { lb.remove(); }
+    $$('[data-lb]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); mostra(+a.dataset.lb); }); });
+  }
+
+  // ---- mappe
+  var ICONE = { 'ristoranti': '🍝', 'pizzerie': '🍕', 'bar-caffe': '☕', 'pasticcerie-gelaterie': '🥐', 'street-food': '🍟', 'pub-locali': '🍸', 'alimentari': '🧺', 'shopping': '🛍️', 'bellezza': '💇', 'salute': '🩺', 'hotel': '🛏️', 'cultura': '🎭', 'sport': '🏋️', 'servizi': '🛠️' };
+  var COLORI = { 'ristoranti': '#e9573f', 'pizzerie': '#d23f2a', 'bar-caffe': '#8a5a3b', 'pasticcerie-gelaterie': '#d9668f', 'street-food': '#ef9a2e', 'pub-locali': '#6a4fd0', 'alimentari': '#3d9a5b', 'shopping': '#bf3b78', 'bellezza': '#c76aa6', 'salute': '#20a092', 'hotel': '#2c8fd6', 'cultura': '#7b5cc7', 'sport': '#178f7e', 'servizi': '#566b80' };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function base(el, centro, zoom) {
+    var m = L.map(el, { scrollWheelZoom: false }).setView(centro || [40.8466, 14.2490], zoom || 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
+    m.on('focus click', function () { m.scrollWheelZoom.enable(); });
+    return m;
+  }
+  function icona(cat, dest) { return L.divIcon({ className: '', html: '<div class="mk' + (dest ? ' d' : '') + '" style="--c:' + (COLORI[cat] || '#2c8fd6') + '"><i>' + (ICONE[cat] || '📍') + '</i></div>', iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26] }); }
+  function marker(p) { return L.marker([p[0], p[1]], { icon: icona(p[4], p[5]), title: p[2] }).bindPopup('<a href="/attivita/' + esc(p[3]) + '/">' + esc(p[2]) + '</a>'); }
+  function gruppo() { return L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48 }) : L.layerGroup(); }
+  function quandoLeaflet(fn) { if (window.L) fn(); else window.addEventListener('load', function () { if (window.L) fn(); }); }
+
+  // mappa nella scheda
+  var ms = $('#mapScheda');
+  if (ms) quandoLeaflet(function () {
+    var c = [+ms.dataset.lat, +ms.dataset.lon], m = base(ms, c, 16);
+    L.marker(c).addTo(m).bindPopup(esc(ms.dataset.n));
+  });
+
+  // mappa negli elenchi (si apre con il pulsante)
+  var me = $('#mapElenco'), tg = $('[data-toggle-map]'), mapE;
+  if (me && tg) tg.addEventListener('click', function () {
+    me.hidden = !me.hidden; tg.classList.toggle('on', !me.hidden);
+    if (me.hidden || mapE) { if (mapE) mapE.invalidateSize(); return; }
+    quandoLeaflet(function () {
+      mapE = base(me); var g = gruppo();
+      (window.PUNTI || []).forEach(function (p) { g.addLayer(marker(p)); });
+      g.addTo(mapE);
+      if ((window.PUNTI || []).length) mapE.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 16 });
+    });
+  });
+
+  // mappa completa con filtro per categoria e «vicino a me»
+  var mf = $('#mapFull');
+  if (mf) quandoLeaflet(function () {
+    var m = base(mf, null, 13); m.scrollWheelZoom.enable();
+    var g = gruppo().addTo(m), tutti = [];
+    function disegna(cat) { g.clearLayers(); tutti.forEach(function (p) { if (!cat || p[4] === cat) g.addLayer(marker(p)); }); }
+    fetch(mf.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
+      tutti = j.p || []; disegna('');
+      if (/vicino=1/.test(location.search)) vicino();
+    });
+    $$('#mapCats .chip').forEach(function (b) {
+      b.addEventListener('click', function () { $$('#mapCats .chip').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); disegna(b.dataset.cat); });
+    });
+    function vicino() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var c = [pos.coords.latitude, pos.coords.longitude];
+        L.circleMarker(c, { radius: 9, color: '#fff', weight: 3, fillColor: '#2c8fd6', fillOpacity: 1 }).addTo(m).bindPopup('Sei qui');
+        m.setView(c, 16);
+      }, function () { alert('Non riusciamo a leggere la tua posizione: controlla i permessi del browser.'); }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+    var bv = $('[data-vicino-map]'); if (bv) bv.addEventListener('click', vicino);
+  });
+
+  // «vicino a me» dalla home
+  $$('[data-vicino]').forEach(function (b) { b.addEventListener('click', function () { location.href = '/mappa/?vicino=1'; }); });
+})();
