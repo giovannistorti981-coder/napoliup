@@ -4,3 +4,4 @@ privado/*
 !privado/setup.php
 uploads/*
 !uploads/.htaccess
+!privado/importa.php
