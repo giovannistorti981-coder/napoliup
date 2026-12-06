@@ -2,7 +2,7 @@
 // Importazione delle attività di Napoli da OpenStreetMap (dati aperti ODbL), quartiere per quartiere.
 // Usato solo da admin.php: ogni chiamata importa un quartiere, così non si supera il tempo massimo del server.
 
-const OSM_SERVER = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const OSM_SERVER = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const OSM_QFILE = PRIV . '/osm_quartieri.json';
 const QUARTIERI_ALIAS = ['san-carlo-arena' => 'san-carlo-all-arena', 'piscinola-marianella' => 'piscinola', 'chiaiano-ed-uniti' => 'chiaiano',
   'san-giovanni' => 'san-giovanni-a-teduccio', 'zona-industriale-di-napoli' => 'zona-industriale'];
@@ -15,9 +15,9 @@ function overpass(string $q) {
       CURLOPT_TIMEOUT => 170, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_USERAGENT => 'NapoliUp/1.0 (+https://napoliup.it)', CURLOPT_ENCODING => '']);
     $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $e = curl_error($ch); curl_close($ch);
     if ($code === 200 && $r) { $j = json_decode($r, true); if (isset($j['elements'])) return $j['elements']; }
-    $err = "$u: HTTP $code $e";
+    $err .= " | $u: HTTP $code $e " . mb_substr(preg_replace('~\s+~', ' ', strip_tags((string)$r)), 0, 160);
   }
-  throw new RuntimeException('OpenStreetMap non risponde (' . $err . '). Riprova tra qualche minuto.');
+  throw new RuntimeException('OpenStreetMap non risponde (' . trim($err, ' |') . '). Riprova tra qualche minuto.');
 }
 
 /** Passo 0: elenco dei quartieri (confini amministrativi) dentro il Comune di Napoli. */
