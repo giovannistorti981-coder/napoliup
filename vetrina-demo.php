@@ -6,7 +6,7 @@ require __DIR__ . '/lib.php';
 $DEMO = [
   'lampara' => [
     'n' => 'Lampàra', 'sotto' => 'Cocktail Club', 'cat' => 'pub-locali', 'tipo' => 'Cocktail bar', 'q' => 'chiaia', 'tema' => 'scuro',
-    'acc' => '#c9a45c', 'acc2' => '#e7d3a1', 'font' => "'Cormorant Garamond', Georgia, serif", 'mono' => 'L',
+    'acc' => '#c9a45c', 'acc2' => '#e7d3a1', 'accc' => '#e7d3a1', 'font' => "'Cormorant Garamond', Georgia, serif", 'mono' => 'L',
     'claim' => 'Il golfo, in un bicchiere.',
     'storia' => "Lampàra prende il nome dalle lampare dei pescatori che di notte punteggiano il golfo. Dietro il bancone di marmo nero nascono drink che parlano napoletano: limoni della Costiera, finocchietto, caffè tostato a legna e un vermouth fatto in casa con le erbe del Vesuvio.\nSi viene per un aperitivo e si resta fino a tardi, tra vinili, luci basse e una terrazza che guarda il mare.",
     'd' => 'Via del Golfo 12 (indirizzo di esempio)', 'tel' => '081 000 0000', 'ig' => 'lampara.demo', 'lat' => 40.8352, 'lon' => 14.2386,
@@ -24,7 +24,7 @@ $DEMO = [
   ],
   'sorella-luna' => [
     'n' => 'Sorella Luna', 'sotto' => 'Pasticceria dal 1958', 'cat' => 'pasticcerie-gelaterie', 'tipo' => 'Pasticceria', 'q' => 'san-lorenzo', 'tema' => 'chiaro',
-    'acc' => '#b4475c', 'acc2' => '#7c9a5a', 'font' => "'DM Serif Display', Georgia, serif", 'mono' => 'SL',
+    'acc' => '#b4475c', 'acc2' => '#7c9a5a', 'accc' => '#f6dbe0', 'font' => "'DM Serif Display', Georgia, serif", 'mono' => 'SL',
     'claim' => 'Sfogliatelle calde, dalle sei del mattino.',
     'storia' => "Tre generazioni di pasticcieri nello stesso vicolo del centro storico. Ogni mattina, prima che apra Spaccanapoli, il laboratorio sforna sfogliatelle ricce e frolle, babà al rum e pastiere che seguono la ricetta scritta a mano dalla nonna.\nIn vetrina trovi anche i dolci della tradizione meno conosciuta: il migliaccio, i roccocò a Natale, le zeppole di San Giuseppe a marzo.",
     'd' => 'Vico dei Pasticcieri 3 (indirizzo di esempio)', 'tel' => '081 000 0001', 'ig' => 'sorellaluna.demo', 'lat' => 40.8508, 'lon' => 14.2565,
@@ -73,7 +73,7 @@ cabecera($A['n'] . ' – ' . $A['tipo'] . ' a ' . $Q[0] . ' (demo) | NapoliUp', 
 $wa = 'https://wa.me/?text=' . rawurlencode('Ciao ' . $A['n'] . ', vi ho trovato su NapoliUp');
 $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' . $A['lon'];
 ?>
-<div class="vt-wrap" style="--acc:<?= $A['acc'] ?>;--acc2:<?= $A['acc2'] ?>;--fd:<?= h($A['font']) ?>">
+<div class="vt-wrap" style="--acc:<?= $A['acc'] ?>;--acc2:<?= $A['acc2'] ?>;--accc:<?= $A['accc'] ?>;--fd:<?= h($A['font']) ?>">
   <div class="vt-demo">
     <span><b>Anteprima del layout In Vetrina</b> · attività inventata, dati di esempio</span>
     <nav><?php foreach ($DEMO as $dk => $d) echo '<a href="?a=' . $dk . '"' . ($dk === $k ? ' aria-current="page"' : '') . '>' . h($d['n']) . ' <small>' . h($d['tipo']) . '</small></a>'; ?></nav>
