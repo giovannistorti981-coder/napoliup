@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PikaWeb ADV — Performance Marketing, Publisher Network & Web Design</title>
+<meta name="description" content="PikaWeb ADV: performance marketing e publisher network proprietario. Lead generation CPL/CPA, siti web, landing page e automazione AI per brand e agenzie.">
+<link rel="canonical" href="https://pikawebadv.com/">
+<meta property="og:site_name" content="PikaWeb ADV">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="PikaWeb ADV — Lead che convertono. Siti che si ricordano.">
+<meta property="og:description" content="Performance marketing, publisher network proprietario, web design e automazione AI.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pikawebadv.com/">
+<meta property="og:image" content="https://pikawebadv.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PikaWeb ADV — Lead che convertono. Siti che si ricordano.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PikaWeb ADV — Lead che convertono. Siti che si ricordano.">
+<meta name="twitter:description" content="Performance marketing, publisher network proprietario, web design e automazione AI.">
+<meta name="twitter:image" content="https://pikawebadv.com/og-image.png">
+<meta name="theme-color" content="#0b0d18">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://pikawebadv.com/#org","name":"PikaWeb ADV","url":"https://pikawebadv.com/","logo":"https://pikawebadv.com/logo.png","image":"https://pikawebadv.com/og-image.png","email":"info@pikawebadv.com","vatID":"GB482915376","description":"Publisher di performance marketing con network editoriale proprietario: lead generation, siti web, landing page e automazione AI.","address":{"@type":"PostalAddress","streetAddress":"Flat 3, 24 Queensborough Terrace","addressLocality":"London","postalCode":"W2 3SS","addressCountry":"GB"},"knowsLanguage":["it","en","fr"]},
+ {"@type":"WebSite","@id":"https://pikawebadv.com/#site","url":"https://pikawebadv.com/","name":"PikaWeb ADV","inLanguage":["it","en"],"publisher":{"@id":"https://pikawebadv.com/#org"}}
+]}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306070d'/%3E%3Crect x='10' y='10' width='30' height='30' rx='9' fill='none' stroke='%233b6cff' stroke-width='6'/%3E%3Cpath d='M10 40v14' stroke='%233b6cff' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M40 19h12M40 31h12' stroke='%23c6ff3d' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='25' cy='25' r='5' fill='%23c6ff3d'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f5f1;--bg2:#ffffff;--card:#ffffff;--line:rgba(11,13,24,.12);--txt:#0b0d18;--mut:#565c74;
+  --blue:#2f5bff;--blue2:#2f5bff;--lime:#c6ff3d;--ink:#0b0d18;--inv:#ffffff;--r:18px;
+}
+[data-theme=dark]{--bg:#0b0d18;--bg2:#11131f;--card:#151827;--line:rgba(255,255,255,.12);--txt:#f2f3f8;--mut:#a3a8c0;--ink:#f2f3f8;--inv:#0b0d18;--blue2:#6f8fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif,sans-serif;letter-spacing:-.025em;line-height:1.05}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.eyebrow{display:inline-flex;gap:10px;align-items:center;font-size:.76rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.eyebrow::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--blue)}
+section{padding:110px 0;position:relative}
+.h2{font-size:clamp(2.1rem,4.4vw,3.5rem);margin:16px 0 16px;max-width:860px}
+.lead{color:var(--mut);font-size:1.1rem;max-width:620px}
+.grad{color:var(--blue2)}
+nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:.3s}
+nav.sc{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:76px}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:1.2rem}
+.logo .mk{height:40px;width:40px}
+.logo .p1,.logo .p2{animation:plug 3.2s ease-in-out infinite}.logo .p2{animation-delay:.25s}
+.logo:hover .p1,.logo:hover .p2{animation-duration:.8s}
+@keyframes plug{0%,60%,100%{opacity:1;transform:none}75%{opacity:.25;transform:translateX(-3px)}}
+.logo b{color:var(--blue2)}
+.menu{display:flex;gap:30px;font-size:.92rem;font-weight:500}
+.menu a{position:relative}.menu a::after{content:"";position:absolute;left:0;bottom:-4px;height:2px;width:0;background:var(--blue);transition:.25s}.menu a:hover::after{width:100%}
+.nr{display:flex;gap:10px;align-items:center}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;padding:3px}
+.lang button{background:none;border:0;color:var(--mut);font:600 .75rem Inter;padding:6px 10px;border-radius:99px;cursor:pointer}
+.lang button.on{background:var(--ink);color:var(--inv)}
+.theme{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--txt);cursor:pointer;font-size:1rem}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:12px;font-weight:600;font-size:.95rem;transition:.2s;cursor:pointer;border:2px solid var(--ink)}
+.btn-p{background:var(--ink);color:var(--inv);box-shadow:4px 4px 0 var(--blue)}
+.btn-p:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--blue)}
+.btn-g{background:transparent;color:var(--txt)}
+.btn-g:hover{background:var(--ink);color:var(--inv)}
+.burger{display:none;background:none;border:0;color:var(--txt);font-size:1.6rem;cursor:pointer}
+.hero{min-height:100vh;display:flex;align-items:center;padding:130px 0 70px;overflow:hidden}
+.hgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(2.9rem,7vw,6.2rem);font-weight:700;margin:24px 0 26px}
+.hero h1 .l2{display:block;color:var(--blue2)}
+.hero p{font-size:1.15rem;color:var(--mut);max-width:560px;margin-bottom:34px}
+.hero .cta{display:flex;gap:14px;flex-wrap:wrap}
+.geo{width:100%;height:auto;max-width:480px;justify-self:end}
+.geo .s{animation:in .9s cubic-bezier(.2,.8,.2,1) both}
+.geo .s:nth-child(2){animation-delay:.1s}.geo .s:nth-child(3){animation-delay:.2s}.geo .s:nth-child(4){animation-delay:.3s}.geo .s:nth-child(5){animation-delay:.4s}.geo .s:nth-child(6){animation-delay:.5s}.geo .s:nth-child(7){animation-delay:.6s}
+.geo .fl{animation:fl 6s ease-in-out infinite}
+@keyframes in{from{opacity:0;transform:translateY(24px)}}
+@keyframes fl{50%{transform:translateY(-8px)}}
+.live{margin-top:34px;display:inline-flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 16px;font-size:.88rem}
+.live .t{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+.live .t i{width:8px;height:8px;border-radius:50%;background:#18b85b;animation:pulse 1.6s infinite}
+.live .feed div{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;transition:.3s;display:inline}
+.live small{color:var(--mut)}
+@keyframes pulse{50%{opacity:.25}}
+.mq{border-block:2px solid var(--ink);background:var(--bg2);padding:20px 0;overflow:hidden}
+.track{display:flex;gap:28px;width:max-content;animation:mq 70s linear infinite;align-items:center}
+.mq:hover .track{animation-play-state:paused}
+.track span{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:1.45rem;white-space:nowrap;color:var(--txt)}
+.track span::after{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--blue);margin-left:28px;vertical-align:middle;transform:rotate(45deg)}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mqcap{text-align:center;color:var(--mut);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:50px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px 28px;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:var(--blue);opacity:.08}
+.stat:nth-child(2)::after{border-radius:14px}.stat:nth-child(3)::after{background:var(--lime);opacity:.5}
+.stat .n{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(2.6rem,5vw,3.8rem);font-weight:700}
+.stat .n em{font-style:normal;color:var(--blue2)}
+.stat p{color:var(--mut);font-size:.95rem}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:50px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px;position:relative;overflow:hidden;transition:.25s}
+.card:hover{border-color:var(--ink);transform:translateY(-3px)}
+.card .ic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue2);margin-bottom:22px;font-weight:700}
+.card h3{font-size:1.45rem;margin-bottom:10px}
+.card p{color:var(--mut)}
+.card ul{list-style:none;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.card li{font-size:.78rem;font-weight:500;padding:6px 12px;border:1px solid var(--line);border-radius:8px}
+.c4{grid-column:span 4}.c2{grid-column:span 2}.c3{grid-column:span 3}
+.card.hl{background:var(--blue);border-color:var(--blue);color:#fff}
+.card.hl p,.card.hl li{color:rgba(255,255,255,.9)}.card.hl li{border-color:rgba(255,255,255,.35)}
+.card.hl .ic{background:rgba(255,255,255,.16);color:#fff}
+.card.hl::after{content:"";position:absolute;right:-40px;bottom:-40px;width:180px;height:180px;border-radius:40px;border:2px solid rgba(255,255,255,.25);transform:rotate(18deg)}
+.card.lm{background:var(--lime);border-color:var(--lime);color:#0b0d18}.card.lm p{color:#2a3010}
+.card.lm .ic{background:rgba(11,13,24,.08);color:#0b0d18}
+.big{font-family:"Space Grotesk",Inter,sans-serif;font-size:4.6rem;font-weight:700;line-height:1;margin:4px 0 6px}
+.vert{display:grid;grid-template-columns:1fr 1.1fr;gap:50px;align-items:start;margin-top:40px}
+.vlist{display:flex;flex-direction:column;gap:10px}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;transition:.2s}
+.vrow:hover{border-color:var(--ink)}
+.vrow.on{border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.vrow b{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.1rem}
+.vrow .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.vrow .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.vrow .cnt{font-family:"Space Grotesk",Inter,sans-serif;color:var(--blue2);font-weight:600;font-size:.9rem}
+.vpanel{position:sticky;top:110px;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:34px;min-height:340px}
+.vpanel h3{font-size:2rem;margin-bottom:8px}
+.vpanel .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.vpanel .tags span{padding:9px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:500;animation:pop .35s both}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.net{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:50px}
+.site{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:.25s;display:flex;flex-direction:column}
+.site:hover{transform:translateY(-4px);border-color:var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.site .pv{height:130px;position:relative;display:flex;align-items:flex-end;padding:18px;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:1.45rem;overflow:hidden}
+.site .pv::before{content:"";position:absolute;width:110px;height:110px;right:-24px;top:-24px;background:rgba(255,255,255,.22)}
+.site:nth-child(3n+1) .pv::before{border-radius:50%}.site:nth-child(3n+2) .pv::before{border-radius:22px;transform:rotate(20deg)}.site:nth-child(3n) .pv::before{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.site .pv span{position:relative;z-index:1}
+.site .bd{padding:20px 22px 24px;flex:1;display:flex;flex-direction:column}
+.site .tg{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--blue2);margin-bottom:8px}
+.site p{color:var(--mut);font-size:.92rem;flex:1}
+.site .go{margin-top:14px;font-size:.86rem;font-weight:600}
+.pill{position:absolute;top:14px;left:14px;z-index:2;font:600 .68rem Inter;padding:4px 9px;border-radius:6px;background:#0b0d18;color:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:50px;counter-reset:s}
+.step{padding:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);transition:.2s}
+.step:hover{border-color:var(--ink)}
+.step::before{counter-increment:s;content:"0" counter(s);display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--inv);font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:.9rem}
+.step h3{font-size:1.25rem;margin:18px 0 8px}
+.step p{color:var(--mut);font-size:.94rem}
+.partner{background:#0b0d18;color:#f2f3f8}
+.partner .eyebrow{color:#a3a8c0}.partner .h2{color:#fff}
+.pgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:60px;align-items:center}
+.checks{list-style:none;display:grid;gap:14px;margin-top:26px}
+.checks li{display:flex;gap:14px;align-items:flex-start;color:#d6d9e8}
+.checks li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:7px;background:var(--lime);color:#0b0d18;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.quote{background:var(--blue);border-radius:var(--r);padding:44px;position:relative;overflow:hidden;color:#fff}
+.quote::after{content:"";position:absolute;right:-30px;bottom:-30px;width:140px;height:140px;border-radius:50%;background:var(--lime)}
+.quote .disp{font-size:1.85rem;font-weight:600;position:relative;z-index:1;max-width:85%}
+.quote .s{margin-top:22px;color:rgba(255,255,255,.8);position:relative;z-index:1}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+form{display:grid;gap:14px;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:30px;box-shadow:8px 8px 0 var(--blue)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:15px 16px;color:var(--txt);font:inherit;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+textarea{min-height:130px;resize:vertical}
+.info{display:grid;gap:20px;margin-top:34px}
+.info div small{display:block;color:var(--mut);font-size:.74rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.info div b{font-size:1.08rem;font-weight:500}
+footer{border-top:2px solid var(--ink);padding:46px 0 36px;color:var(--mut);font-size:.85rem}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+.ft .logo{color:var(--txt)}
+.disc{margin-top:24px;font-size:.75rem;opacity:.8;max-width:900px}
+.rv{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:980px){
+  .menu{display:none}.burger{display:block}
+  .menu.open{display:flex;flex-direction:column;position:absolute;top:76px;left:0;right:0;background:var(--bg);padding:24px;border-bottom:1px solid var(--line)}
+  .hgrid{grid-template-columns:1fr}.geo{max-width:340px;justify-self:start}
+  .stats{grid-template-columns:1fr 1fr}
+  .bento{grid-template-columns:1fr}.c4,.c2,.c3{grid-column:auto}
+  .vert,.pgrid,.contact{grid-template-columns:1fr}
+  .vpanel{position:relative;top:0}
+  .net{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}
+  section{padding:80px 0}.nr .btn{display:none}
+}
+@media(max-width:600px){.net,.steps,.f2,.stats{grid-template-columns:1fr}.geo{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap nav">
+    <a href="#top" class="logo"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b6cff"/><stop offset="1" stop-color="#c6ff3d"/></linearGradient></defs><rect x="10" y="10" width="30" height="30" rx="9" fill="none" stroke="url(#pg)" stroke-width="5"/><path d="M10 40v14" stroke="#3b6cff" stroke-width="5" stroke-linecap="round"/><path class="p1" d="M40 19h10" stroke="#c6ff3d" stroke-width="5" stroke-linecap="round"/><path class="p2" d="M40 31h10" stroke="#c6ff3d" stroke-width="5" stroke-linecap="round"/><circle class="p1" cx="55" cy="19" r="4" fill="#c6ff3d"/><circle class="p2" cx="55" cy="31" r="4" fill="#c6ff3d"/><circle cx="25" cy="25" r="4.5" fill="#6f93ff"/></svg>PikaWeb<b>ADV</b></a>
+    <div class="menu" id="menu">
+      <a href="#servizi" data-i="nav1">Servizi</a>
+      <a href="#settori" data-i="nav2">Settori</a>
+      <a href="#network" data-i="nav3">Network</a>
+      <a href="#metodo" data-i="nav4">Metodo</a>
+      <a href="#contatti" data-i="nav5">Contatti</a>
+    </div>
+    <div class="nr">
+      <button class="theme" id="theme" aria-label="Tema chiaro/scuro"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+      <div class="lang"><button data-l="it" class="on">IT</button><button data-l="en">EN</button></div>
+      <a href="#contatti" class="btn btn-p" data-i="navcta">Parliamo</a>
+      <button class="burger" id="burger" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hgrid">
+  <div>
+    <span class="eyebrow" data-i="h_eye">Performance marketing · Publisher network · Web &amp; AI</span>
+    <h1><span data-i="h1a">Lead che convertono.</span><span class="l2" data-i="h1b">Siti che si ricordano.</span></h1>
+    <p data-i="h_p">Portiamo traffico qualificato e contatti reali ai brand che contano, attraverso un network editoriale di proprietà, landing costruite per convertire e automazioni AI che lavorano mentre dormiamo (poco).</p>
+    <div class="cta">
+      <a href="#contatti" class="btn btn-p"><span data-i="h_c1">Diventa partner</span> →</a>
+      <a href="#settori" class="btn btn-g" data-i="h_c2">Guarda le campagne</a>
+    </div>
+    <div class="live"><div class="t"><i></i><span data-i="live">Campagne attive · Nov 2026</span></div><span class="feed"><div id="feed">Toyota RAV4</div></span><small id="feedv">Automotive</small></div>
+  </div>
+  <svg class="geo" viewBox="0 0 480 480" aria-hidden="true">
+<g class="s"><rect x="40" y="40" width="250" height="250" rx="56" fill="#2f5bff"/></g>
+<g class="s"><rect x="40" y="290" width="48" height="150" rx="24" fill="#2f5bff"/></g>
+<g class="s"><rect x="290" y="100" width="110" height="34" rx="17" fill="var(--ink)"/><rect x="290" y="196" width="110" height="34" rx="17" fill="var(--ink)"/></g>
+<g class="s fl"><circle cx="420" cy="117" r="30" fill="#c6ff3d"/><circle cx="420" cy="213" r="30" fill="#c6ff3d"/></g>
+<g class="s"><circle cx="165" cy="165" r="44" fill="var(--bg)"/></g>
+<g class="s fl" style="animation-delay:1s"><rect x="300" y="320" width="120" height="120" rx="24" fill="none" stroke="var(--ink)" stroke-width="4" transform="rotate(14 360 380)"/></g>
+<g class="s"><path d="M150 380h90" stroke="var(--ink)" stroke-width="4" stroke-dasharray="4 10" stroke-linecap="round"/><circle cx="255" cy="380" r="9" fill="var(--ink)"/></g>
+</svg>
+  </div>
+</header>
+
+<div class="mq">
+  <div class="mqcap" data-i="mqcap">Brand per cui veicoliamo campagne questo mese</div>
+  <div class="track" id="track"></div>
+</div>
+
+<section id="numeri">
+  <div class="wrap">
+    <span class="eyebrow rv" data-i="s_eye">I numeri, non le promesse</span>
+    <h2 class="h2 rv" data-i="s_h">Un mese di lavoro, <span class="grad">raccontato in quattro cifre.</span></h2>
+    <div class="stats rv">
+      <div class="stat"><div class="n"><span class="cnt" id="nCamp">0</span></div><p data-i="st1">campagne attive a novembre 2026</p></div>
+      <div class="stat"><div class="n"><span class="cnt" id="nBrand">0</span><em>+</em></div><p data-i="st2">brand nazionali e internazionali</p></div>
+      <div class="stat"><div class="n"><span class="cnt" id="nVert">0</span></div><p data-i="st3">verticali presidiati</p></div>
+      <div class="stat"><div class="n"><span class="cnt" id="nSites">0</span><em>+</em></div><p data-i="st4">proprietà web nel nostro network</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="servizi" style="padding-top:40px">
+  <div class="wrap">
+    <span class="eyebrow rv" data-i="sv_eye">Cosa facciamo</span>
+    <h2 class="h2 rv" data-i="sv_h">Tutto quello che serve per trasformare un click in un cliente.</h2>
+    <div class="bento">
+      <div class="card hl c4 rv">
+        <div class="ic"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
+        <h3 data-i="sv1h">Lead generation &amp; performance</h3>
+        <p data-i="sv1p">Campagne a CPL, CPA e CPS per automotive, credito, assicurazioni, energia, telco ed education. Lavoriamo sui risultati: paghi il contatto, non la speranza.</p>
+        <ul><li>CPL</li><li>CPA</li><li>CPS</li><li>Co-registration</li><li>DEM</li><li>Native</li></ul>
+      </div>
+      <div class="card lm c2 rv">
+        <div class="ic">◎</div>
+        <div class="big" id="bigV">0</div>
+        <p data-i="sv_v">verticali con campagne attive in contemporanea, dal concessionario alla compagnia energetica.</p>
+      </div>
+      <div class="card c2 rv">
+        <div class="ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div>
+        <h3 data-i="sv2h">Publisher network</h3>
+        <p data-i="sv2p">Testate e portali verticali di proprietà, in italiano e francese, con audience reali e inventory pulita.</p>
+      </div>
+      <div class="card c2 rv">
+        <div class="ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/></svg></div>
+        <h3 data-i="sv3h">Web design &amp; UX</h3>
+        <p data-i="sv3p">Siti, landing page e funnel veloci, multilingua, pensati per convertire da mobile.</p>
+      </div>
+      <div class="card c2 rv">
+        <div class="ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg></div>
+        <h3 data-i="sv4h">Automazione AI</h3>
+        <p data-i="sv4p">Pipeline editoriali automatiche, agent AI locali e workflow che riducono i tempi e i costi di produzione.</p>
+      </div>
+      <div class="card c3 rv">
+        <div class="ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <h3 data-i="sv5h">SEO &amp; contenuti</h3>
+        <p data-i="sv5p">Contenuti ottimizzati per Google e per i motori AI, architetture SEO-first e copy che vende senza urlare.</p>
+      </div>
+      <div class="card c3 rv">
+        <div class="ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3 data-i="sv6h">Compliance &amp; qualità del dato</h3>
+        <p data-i="sv6p">Consensi GDPR tracciati, tracking server-side e controlli sulla qualità del lead prima che arrivi al tuo CRM.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="settori" style="background:var(--bg2);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <span class="eyebrow rv" data-i="v_eye">Settori</span>
+    <h2 class="h2 rv" data-i="v_h">Dove facciamo girare i numeri.</h2>
+    <p class="lead rv" data-i="v_p">Le campagne che stiamo veicolando questo mese, divise per verticale. Clicca un settore per vedere i brand.</p>
+    <div class="vert">
+      <div class="vlist rv" id="vlist"></div>
+      <div class="vpanel rv" id="vpanel"></div>
+    </div>
+  </div>
+</section>
+
+<section id="network">
+  <div class="wrap">
+    <span class="eyebrow rv" data-i="n_eye">Il nostro network</span>
+    <h2 class="h2 rv" data-i="n_h">Non affittiamo audience. <span class="grad">Le costruiamo.</span></h2>
+    <p class="lead rv" data-i="n_p">Ogni sito che realizziamo entra a far parte di un ecosistema: testate, portali verticali e progetti web che generano traffico proprio e ci permettono di testare, misurare e scalare.</p>
+    <div class="net" id="net"></div>
+  </div>
+</section>
+
+<section id="metodo" style="padding-top:40px">
+  <div class="wrap">
+    <span class="eyebrow rv" data-i="m_eye">Metodo</span>
+    <h2 class="h2 rv" data-i="m_h">Quattro passi, zero fumo.</h2>
+    <div class="steps">
+      <div class="step rv"><h3 data-i="m1h">Brief &amp; target</h3><p data-i="m1p">Obiettivo, KPI, payout e criteri di validazione del lead. Prima i numeri, poi la creatività.</p></div>
+      <div class="step rv"><h3 data-i="m2h">Setup &amp; tracking</h3><p data-i="m2p">Landing dedicate, postback e pixel configurati. Ogni conversione ha una fonte.</p></div>
+      <div class="step rv"><h3 data-i="m3h">Lancio sul network</h3><p data-i="m3p">Distribuzione sulle nostre proprietà e sui canali più adatti al verticale.</p></div>
+      <div class="step rv"><h3 data-i="m4h">Ottimizzazione</h3><p data-i="m4p">Test A/B, taglio delle fonti deboli, scala su quelle che performano. Ogni settimana.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="partner">
+  <div class="wrap pgrid">
+    <div>
+      <span class="eyebrow rv" data-i="p_eye">Per agenzie e network</span>
+      <h2 class="h2 rv" data-i="p_h">Cerchi un publisher che ragioni come un'agenzia?</h2>
+      <ul class="checks rv">
+        <li data-i="p1">Traffico da proprietà nostre, non da fonti opache o incentivate</li>
+        <li data-i="p2">Esperienza multi-verticale: automotive, finance, insurance, energy, telco</li>
+        <li data-i="p3">Produzione interna di landing e contenuti, anche multilingua</li>
+        <li data-i="p4">Automazioni AI proprietarie per velocità e volumi</li>
+        <li data-i="p5">Reportistica trasparente e un referente diretto, sempre</li>
+      </ul>
+    </div>
+    <div class="quote rv">
+      <div class="disp" data-i="q">“Un buon lead non si compra. Si guadagna, una pagina alla volta.”</div>
+      <div class="s">— PikaWeb ADV</div>
+    </div>
+  </div>
+</section>
+
+<section id="contatti">
+  <div class="wrap contact">
+    <div>
+      <span class="eyebrow rv" data-i="c_eye">Contatti</span>
+      <h2 class="h2 rv" data-i="c_h">Facciamo girare insieme la prossima campagna.</h2>
+      <p class="lead rv" data-i="c_p">Raccontaci il progetto: rispondiamo entro un giorno lavorativo.</p>
+      <div class="info rv">
+        <div><small>Email</small><b><a href="mailto:info@pikawebadv.com">info@pikawebadv.com</a></b></div>
+        <div><small data-i="c_hq">Sede</small><b>Flat 3, 24 Queensborough Terrace<br>London W2 3SS, United Kingdom</b></div>
+        <div><small>VAT</small><b>GB 482 9153 76</b></div>
+      </div>
+    </div>
+    <form id="form" class="rv">
+      <div class="f2"><input required name="n" data-ph="f_n" placeholder="Nome e cognome"><input required type="email" name="e" placeholder="Email"></div>
+      <input name="c" data-ph="f_c" placeholder="Azienda / agenzia">
+      <select name="t">
+        <option data-i="f_t1">Partnership publisher / campagne</option>
+        <option data-i="f_t2">Lead generation per il mio brand</option>
+        <option data-i="f_t3">Sito web o landing page</option>
+        <option data-i="f_t4">Automazione AI</option>
+      </select>
+      <textarea name="m" data-ph="f_m" placeholder="Raccontaci obiettivi, verticale e volumi"></textarea>
+      <button class="btn btn-p" type="submit" style="justify-self:start"><span data-i="f_s">Invia richiesta</span> →</button>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="ft">
+      <div class="logo"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b6cff"/><stop offset="1" stop-color="#c6ff3d"/></linearGradient></defs><rect x="10" y="10" width="30" height="30" rx="9" fill="none" stroke="url(#pg2)" stroke-width="5"/><path d="M10 40v14" stroke="#3b6cff" stroke-width="5" stroke-linecap="round"/><path class="p1" d="M40 19h10" stroke="#c6ff3d" stroke-width="5" stroke-linecap="round"/><path class="p2" d="M40 31h10" stroke="#c6ff3d" stroke-width="5" stroke-linecap="round"/><circle class="p1" cx="55" cy="19" r="4" fill="#c6ff3d"/><circle class="p2" cx="55" cy="31" r="4" fill="#c6ff3d"/><circle cx="25" cy="25" r="4.5" fill="#6f93ff"/></svg>PikaWeb<b>ADV</b></div>
+      <div>© <span id="yr"></span> PikaWeb ADV · London · VAT GB 482 9153 76 · <a href="mailto:info@pikawebadv.com">info@pikawebadv.com</a></div>
+    </div>
+    <p class="disc" data-i="disc">I marchi citati appartengono ai rispettivi titolari e sono indicati esclusivamente come campagne veicolate da PikaWeb ADV in qualità di publisher, tramite i relativi network di affiliazione.</p>
+  </div>
+</footer>
+
+<script>
+/* ===== DATA ===== */
+const V={
+ auto:{it:"Automotive",en:"Automotive"},
+ fin:{it:"Credito & finanza",en:"Credit & finance"},
+ ins:{it:"Assicurazioni & salute",en:"Insurance & health"},
+ en:{it:"Energia & casa",en:"Energy & home"},
+ tel:{it:"Telco",en:"Telco"},
+ edu:{it:"Education",en:"Education"},
+ cons:{it:"Consumer & benessere",en:"Consumer & wellbeing"}
+};
+const C=[
+ ["Unipegaso","edu"],["Offerte finestre","en"],["Arquati","en"],["Montascale","en"],["Eolo","tel"],
+ ["Difesa Debitori","fin"],["Škoda","auto"],["Verisure","en"],["Depuragreen","en"],["Purina","cons"],
+ ["Agos","fin"],["Compass","fin"],["Agos","fin"],["Citroën","auto"],["Toyota Proace City","auto"],
+ ["Allianz Casa","ins"],["Allianz Salute","ins"],["eCampus","edu"],["Fastweb Mobile","tel"],["Eni · Pompa di calore","en"],
+ ["Eni · Caldaia a condensazione","en"],["Linea Oceano","cons"],["Octopus Energy","en"],["Genertel Casa","ins"],["Toyota Proace City","auto"],
+ ["Toyota Hilux","auto"],["Lexus LBX","auto"],["ConfidoCasa","en"],["TIM Mobile","tel"],["BMW Serie 1","auto"],
+ ["Eni · Pompa di calore","en"],["Mazda","auto"],["Toyota KINTO","auto"],["Amplifon","ins"],["ConfidoCasa","en"],
+ ["Nissan Juke","auto"],["Toyota Aygo X","auto"],["Toyota RAV4","auto"],["Montascale","en"],["Verisure","en"],
+ ["WindTre Fibra","tel"],["Depuragreen","en"],["Genertel Casa","ins"],["ConfidoCasa","en"],["UniSalute","ins"],["BMW Serie 1","auto"]
+];
+const brandOf=n=>n.split(/ ·| Casa| Salute| Mobile| Fibra| Serie| Proace| Hilux| KINTO| Aygo| RAV4| LBX| Juke/)[0].trim();
+const GENERIC=["Offerte finestre","Montascale"];
+const BR=[...new Set(C.map(c=>brandOf(c[0])).filter(b=>!GENERIC.includes(b)))];
+const SITES=[
+ {n:"NapoliUp",u:"https://napoliup.it",g:"linear-gradient(135deg,#0b2545,#5fa8d3)",tg:{it:"Portale verticale · Napoli",en:"Vertical portal · Naples"},pill:{it:"Nuovo",en:"New"},p:{it:"La guida a tutte le attività di Napoli: oltre 4.600 locali, negozi e servizi in 10 municipalità, con mappa, quartieri e vetrina premium per i titolari.",en:"The guide to every business in Naples: over 4,600 venues, shops and services across 10 districts, with a map, neighbourhoods and a premium showcase for owners."}},
+ {n:"InfoItalie",u:"https://infoitalie.com",g:"linear-gradient(135deg,#0033a0,#ef4135)",tg:{it:"Testata · FR",en:"News · FR"},p:{it:"Quotidiano online in francese sull'attualità italiana, alimentato da una pipeline editoriale automatica.",en:"French-language daily on Italian news, powered by an automated editorial pipeline."}},
+ {n:"UltimaOra24",u:"https://ultimaora24.com",g:"linear-gradient(135deg,#b00020,#ff5a36)",tg:{it:"Testata · IT",en:"News · IT"},p:{it:"Cronaca italiana in tempo reale, con aggiornamenti continui e taglio diretto.",en:"Italian breaking news, updated around the clock with a punchy editorial voice."}},
+ {n:"Celiaci · 5 città",u:"#contatti",g:"linear-gradient(135deg,#1f8a4c,#c6ff3d)",tg:{it:"Portali verticali",en:"Vertical portals"},pill:{it:"In lancio",en:"Launching"},p:{it:"Milano, Napoli, Roma, Salerno, Torino: guide locali per celiaci con negozi, ristoranti e ricette.",en:"Milan, Naples, Rome, Salerno, Turin: local gluten-free guides with shops, restaurants and recipes."}},
+ {n:"PikaDNS",u:"https://pikadns.com",g:"linear-gradient(135deg,#3b6cff,#ff4fd8)",tg:{it:"Tool · Link",en:"Tool · Links"},p:{it:"Accorciatore di link pubblico: tracciamento dei click e distribuzione delle campagne.",en:"Public link shortener: click tracking and campaign distribution."}},
+ {n:"Casa Salina",u:"https://www.casasalina.com",g:"linear-gradient(135deg,#c08a3e,#2a6f97)",tg:{it:"Web design · Hospitality",en:"Web design · Hospitality"},p:{it:"Sito per una villa a Scicli, in Sicilia: immagini, recensioni e richieste dirette.",en:"Website for a villa in Scicli, Sicily: imagery, reviews and direct enquiries."}},
+ {n:"Vegas Wagon",u:"https://vegaswagon.com",g:"linear-gradient(135deg,#ff8a00,#7a00ff)",tg:{it:"Web design",en:"Web design"},p:{it:"Sito ibrido WordPress e statico, veloce e facile da aggiornare.",en:"Hybrid WordPress and static site, fast and easy to update."}},
+ {n:"ClasseFX2000",u:"https://classefx2000.com",g:"linear-gradient(135deg,#00c2a8,#0b3d91)",tg:{it:"Progetto · FenixStart",en:"Project · FenixStart"},p:{it:"Il progetto FenixStart: sito, contenuti e gestione continuativa.",en:"The FenixStart project: website, content and ongoing management."}},
+ {n:"Alessia Di Buono",u:"https://alessiadibuono.com",g:"linear-gradient(135deg,#ff5a1f,#3a0d2e)",tg:{it:"Editoria · Book site",en:"Publishing · Book site"},p:{it:"Il sito dell'autrice per il romanzo «Il paradosso della resa», con i personaggi raccontati uno per uno.",en:"The author's site for the novel «Il paradosso della resa», presenting its characters one by one."}}
+];
+const FLAT=["#2f5bff","#0b0d18","#c6ff3d","#e8452c","#2f5bff","#0b0d18","#e8452c","#2f5bff"];
+const SITECOUNT=SITES.length+4; // 5 portali celiaci contati singolarmente
+
+/* ===== I18N ===== */
+const T={en:{
+nav1:"Services",nav2:"Verticals",nav3:"Network",nav4:"Method",nav5:"Contact",navcta:"Let's talk",
+h_eye:"Performance marketing · Publisher network · Web & AI",h1a:"Leads that convert.",h1b:"Sites people remember.",
+h_p:"We bring qualified traffic and real contacts to brands that matter, through our own editorial network, landing pages built to convert and AI automations that work while we sleep (not much).",
+h_c1:"Become a partner",h_c2:"See the campaigns",live:"Live campaigns · Nov 2026",mqcap:"Brands we run campaigns for this month",
+s_eye:"Numbers, not promises",s_h:"One month of work, <span class=grad>told in four figures.</span>",
+st1:"live campaigns in November 2026",st2:"national and international brands",st3:"verticals covered",st4:"web properties in our network",
+sv_eye:"What we do",sv_h:"Everything it takes to turn a click into a customer.",
+sv1h:"Lead generation & performance",sv1p:"CPL, CPA and CPS campaigns for automotive, credit, insurance, energy, telco and education. We work on results: you pay for the contact, not for hope.",
+sv_v:"verticals running at the same time, from car dealers to energy providers.",
+sv2h:"Publisher network",sv2p:"Owned news sites and vertical portals in Italian and French, with real audiences and clean inventory.",
+sv3h:"Web design & UX",sv3p:"Fast, multilingual websites, landing pages and funnels designed to convert on mobile.",
+sv4h:"AI automation",sv4p:"Automated editorial pipelines, local AI agents and workflows that cut production time and costs.",
+sv5h:"SEO & content",sv5p:"Content optimised for Google and AI search engines, SEO-first architecture and copy that sells without shouting.",
+sv6h:"Compliance & data quality",sv6p:"Tracked GDPR consents, server-side tracking and lead quality checks before anything reaches your CRM.",
+v_eye:"Verticals",v_h:"Where the numbers move.",v_p:"The campaigns we are running this month, by vertical. Click a sector to see the brands.",
+n_eye:"Our network",n_h:"We don't rent audiences. <span class=grad>We build them.</span>",n_p:"Every site we build joins an ecosystem: news outlets, vertical portals and web projects that generate their own traffic and let us test, measure and scale.",
+m_eye:"Method",m_h:"Four steps, no smoke.",m1h:"Brief & target",m1p:"Goal, KPIs, payout and lead validation criteria. Numbers first, creativity second.",
+m2h:"Setup & tracking",m2p:"Dedicated landing pages, postbacks and pixels in place. Every conversion has a source.",
+m3h:"Network launch",m3p:"Distribution across our properties and the channels best suited to the vertical.",
+m4h:"Optimisation",m4p:"A/B tests, cutting weak sources, scaling the ones that perform. Every week.",
+p_eye:"For agencies and networks",p_h:"Looking for a publisher that thinks like an agency?",
+p1:"Traffic from our own properties, not from opaque or incentivised sources",p2:"Multi-vertical experience: automotive, finance, insurance, energy, telco",
+p3:"In-house production of landing pages and content, multilingual too",p4:"Proprietary AI automations for speed and volume",p5:"Transparent reporting and one direct contact, always",
+q:"“A good lead isn't bought. It's earned, one page at a time.”",
+c_eye:"Contact",c_h:"Let's run the next campaign together.",c_p:"Tell us about your project: we reply within one business day.",c_hq:"Headquarters",
+f_t1:"Publisher partnership / campaigns",f_t2:"Lead generation for my brand",f_t3:"Website or landing page",f_t4:"AI automation",f_s:"Send request",
+disc:"Trademarks mentioned belong to their respective owners and are listed solely as campaigns run by PikaWeb ADV as a publisher through the relevant affiliate networks."
+},it:{}};
+const PH={en:{f_n:"Full name",f_c:"Company / agency",f_m:"Tell us about goals, vertical and volumes"},it:{}};
+document.querySelectorAll("[data-i]").forEach(e=>T.it[e.dataset.i]=e.innerHTML);
+document.querySelectorAll("[data-ph]").forEach(e=>PH.it[e.dataset.ph]=e.placeholder);
+let L=(()=>{try{return localStorage.getItem("pk_l")}catch(e){}})()||((navigator.language||"it").startsWith("it")?"it":"en");
+function setL(l){L=l;document.documentElement.lang=l;
+ document.querySelectorAll("[data-i]").forEach(e=>{const v=T[l][e.dataset.i];if(v)e.innerHTML=v});
+ document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=PH[l][e.dataset.ph]});
+ document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.l===l));
+ try{localStorage.setItem("pk_l",l)}catch(e){}
+ renderV(curV);renderNet();}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>setL(b.dataset.l));
+
+/* ===== MARQUEE ===== */
+const tr=document.getElementById("track");
+tr.innerHTML=[...BR,...BR].map(b=>`<span>${b}</span>`).join("");
+
+/* ===== VERTICALS ===== */
+const byV={};C.forEach(([n,v])=>(byV[v]=byV[v]||[]).push(n));
+const order=Object.keys(byV).sort((a,b)=>byV[b].length-byV[a].length);
+const max=byV[order[0]].length;let curV=order[0];
+function renderV(k){curV=k;
+ document.getElementById("vlist").innerHTML=order.map(v=>`<div class="vrow ${v===k?"on":""}" data-v="${v}"><b>${V[v][L]}</b><span class="cnt">${byV[v].length} ${L==="it"?"campagne":"campaigns"}</span><div class="bar"><i data-w="${byV[v].length/max*100}"></i></div></div>`).join("");
+ document.querySelectorAll(".vrow").forEach(r=>r.onclick=()=>renderV(r.dataset.v));
+ requestAnimationFrame(()=>document.querySelectorAll(".vrow .bar i").forEach(i=>i.style.width=i.dataset.w+"%"));
+ const u=[...new Set(byV[k])];
+ document.getElementById("vpanel").innerHTML=`<span class="eyebrow">${L==="it"?"Verticale":"Vertical"}</span><h3 style="margin-top:14px">${V[k][L]}</h3><p style="color:var(--mut)">${byV[k].length} ${L==="it"?"campagne attive su":"live campaigns across"} ${u.length} ${L==="it"?"prodotti e brand":"products and brands"}.</p><div class="tags">${u.map((t,i)=>`<span style="animation-delay:${i*40}ms">${t}</span>`).join("")}</div>`;
+}
+
+/* ===== NETWORK ===== */
+function renderNet(){document.getElementById("net").innerHTML=SITES.map((s,i)=>`<a class="site rv in" href="${s.u}" ${s.u.startsWith("http")?'target="_blank" rel="noopener"':""}><div class="pv" style="background:${FLAT[i%FLAT.length]};color:${i%FLAT.length==2?"#0b0d18":"#fff"}">${s.pill?`<span class="pill">${s.pill[L]}</span>`:""}<span>${s.n}</span></div><div class="bd"><div class="tg">${s.tg[L]}</div><p>${s.p[L]}</p><div class="go">${s.u.startsWith("http")?s.u.replace(/https?:\/\/(www\.)?/,"")+" ↗":(L==="it"?"Scopri di più →":"Learn more →")}</div></div></a>`).join("")}
+
+/* ===== COUNTERS ===== */
+const targets={nCamp:C.length,nBrand:BR.length,nVert:order.length,nSites:SITECOUNT,bigV:order.length};
+function count(el,to){let s=null;const d=1600;const f=t=>{s=s||t;const p=Math.min((t-s)/d,1);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ===== LIVE FEED ===== */
+let fi=0;setInterval(()=>{const c=C[fi++%C.length];const f=document.getElementById("feed");f.style.opacity=0;setTimeout(()=>{f.textContent=c[0];document.getElementById("feedv").textContent=V[c[1]][L];f.style.opacity=1},300)},2200);
+
+/* ===== REVEAL ===== */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");
+ e.target.querySelectorAll&&e.target.querySelectorAll("[id]").forEach(x=>{if(targets[x.id]&&!x.dataset.d){x.dataset.d=1;count(x,targets[x.id])}});
+ if(targets[e.target.id]&&!e.target.dataset.d){e.target.dataset.d=1;count(e.target,targets[e.target.id])}
+ io.unobserve(e.target)}}),{threshold:.15});
+setL(L);
+document.querySelectorAll(".rv,.big").forEach(e=>io.observe(e));
+
+
+/* ===== THEME ===== */
+const th=document.getElementById("theme");
+try{if(localStorage.getItem("pk_t")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}
+th.onclick=()=>{const d=document.documentElement.dataset.theme==="dark";document.documentElement.dataset.theme=d?"":"dark";try{localStorage.setItem("pk_t",d?"":"dark")}catch(e){}};
+/* ===== NAV ===== */
+const nav=document.getElementById("nav");addEventListener("scroll",()=>nav.classList.toggle("sc",scrollY>30));
+document.getElementById("burger").onclick=()=>document.getElementById("menu").classList.toggle("open");
+document.querySelectorAll("#menu a").forEach(a=>a.onclick=()=>document.getElementById("menu").classList.remove("open"));
+document.getElementById("yr").textContent=new Date().getFullYear();
+
+/* ===== FORM -> mailto ===== */
+document.getElementById("form").onsubmit=e=>{e.preventDefault();const f=e.target;
+ const b=`${f.n.value}\n${f.e.value}\n${f.c.value}\n\n${f.t.value}\n\n${f.m.value}`;
+ location.href=`mailto:info@pikawebadv.com?subject=${encodeURIComponent("[pikawebadv.com] "+f.t.value)}&body=${encodeURIComponent(b)}`;};
+
+</script>
+</body>
+</html>
