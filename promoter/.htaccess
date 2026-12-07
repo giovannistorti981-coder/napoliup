@@ -1,0 +1,14 @@
+# App Promoter: file interni mai accessibili direttamente (il kit passa da api.php, solo dopo l'accesso)
+RewriteEngine On
+# sempre https (le regole della cartella principale qui non valgono)
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteRule ^(kit/|lib-promoter\.php) - [F]
+<IfModule mod_headers.c>
+<FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+AddType application/manifest+json .webmanifest

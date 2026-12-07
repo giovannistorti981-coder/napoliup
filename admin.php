@@ -2,6 +2,7 @@
 // Pannello di gestione NapoliUp
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/osm.php';
+require_once __DIR__ . '/promoter/lib-promoter.php';
 session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Strict']);
 session_name('nupadm');
 session_start();
@@ -51,6 +52,10 @@ if (empty($_SESSION['ok'])) {
 $csrf = $_SESSION['csrf'];
 $C = h($csrf);
 function adm_ok() { return hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? ''); }
+
+// ---- App Promoter: allegati e controllo nuovi messaggi
+if (isset($_GET['pfile'])) pro_invia_file((string)$_GET['pfile'], (string)($_GET['n'] ?? ''), !empty($_GET['dl']));
+if (isset($_GET['pnuovi'])) { header('Content-Type: application/json'); $c = chat_leggi(); echo json_encode(['seq' => $c['seq'], 'nl' => chat_non_letti_admin()]); exit; }
 
 // ---- importazione OpenStreetMap (chiamate AJAX, un quartiere per volta)
 if (($_POST['a'] ?? '') === 'osm') {
@@ -204,6 +209,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       return '';
     });
   }
+  // -- App Promoter
+  elseif (str_starts_with($a, 'p_')) {
+    $pid = preg_replace('/[^a-f0-9]/', '', $_POST['pid'] ?? '');
+    if ($a === 'p_nuova') {
+      $email = mb_strtolower(limpiar($_POST['email'] ?? '', 120));
+      $nuova = pro_password();
+      $msg = pro_modifica(function (&$X) use ($email, $nuova) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return 'Email non valida.';
+        foreach ($X as $p) if (mb_strtolower($p['email']) === $email) return 'Esiste già una promoter con questa email.';
+        $id = bin2hex(random_bytes(5));
+        $X[$id] = ['id' => $id, 'nome' => limpiar($_POST['nome'] ?? '', 80) ?: $email, 'email' => $email, 'tel' => limpiar($_POST['tel'] ?? '', 40), 'zona' => limpiar($_POST['zona'] ?? '', 80),
+          'tesserino' => limpiar($_POST['tesserino'] ?? '', 30), 'ruolo' => limpiar($_POST['ruolo'] ?? 'Promoter', 30), 'stato' => 'attiva', 'hash' => password_hash($nuova, PASSWORD_DEFAULT), 'creato' => date('c')];
+        $_POST['ret_pr'] = $id;
+        return 'Accesso creato per ' . $X[$id]['nome'] . '. Email: ' . $email . ' · Password: ' . $nuova . '  (la vedi solo ora: comunicala alla promoter con il link ' . SITE . '/promoter/)';
+      });
+    } elseif ($a === 'p_promo' || $a === 'p_promo_del') {
+      $msg = con_blocco(PROMO_FILE, function (&$L) use ($a) {
+        if ($a === 'p_promo_del') { $id = $_POST['prid'] ?? ''; $L = array_values(array_filter($L, fn($x) => $x['id'] !== $id)); return 'Promo eliminata.'; }
+        $t = limpiar($_POST['titolo'] ?? '', 100); if (!$t) return 'Scrivi il titolo della promo.';
+        $L[] = ['id' => bin2hex(random_bytes(4)), 'titolo' => $t, 'testo' => limpiar($_POST['testo'] ?? '', 600), 'codice' => strtoupper(limpiar($_POST['codice'] ?? '', 30)),
+          'al' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['al'] ?? '') ? $_POST['al'] : '', 'creato' => date('c')];
+        return 'Promo pubblicata nell\'app: ' . $t;
+      });
+    } elseif ($a === 'p_msg' || $a === 'p_rstato') {
+      $file = !empty($_FILES['file']['tmp_name']) ? pro_salva_file($_FILES['file']) : null;
+      if (!empty($_FILES['file']['tmp_name']) && !$file) $msg = 'Allegato non valido: PDF, JPG o PNG fino a 10 MB.';
+      else $msg = chat_modifica(function (&$c) use ($a, $pid, $file) {
+        if (!isset(pro_tutti()[$pid])) return 'Promoter non trovata.';
+        if ($a === 'p_rstato') {
+          $mid = (int)($_POST['mid'] ?? 0); $st = $_POST['stato'] ?? '';
+          if (!isset(STATI_RICH[$st])) return '';
+          foreach ($c['conv'][$pid]['m'] ?? [] as $i => $m) if ($m['id'] === $mid && $m['tipo'] === 'rich') {
+            if (($m['stato'] ?? '') === $st) return '';
+            $c['conv'][$pid]['m'][$i]['stato'] = $st;
+            $voci = implode(', ', array_map(fn($v) => $v[1] . ' × ' . $v[0], $m['voci']));
+            chat_aggiungi($c, $pid, 'a', ['tipo' => 'stato', 't' => 'Richiesta del ' . date('d/m', strtotime($m['q'])) . ' (' . mb_strimwidth($voci, 0, 80, '…') . '): ' . STATI_RICH[$st]]);
+            return 'Stato aggiornato: ' . STATI_RICH[$st];
+          }
+          return 'Richiesta non trovata.';
+        }
+        $t = trim(mb_substr(strip_tags((string)($_POST['t'] ?? '')), 0, 4000));
+        if ($t === '' && !$file) return 'Scrivi un messaggio o allega un file.';
+        chat_aggiungi($c, $pid, 'a', ['t' => $t] + ($file ? ['file' => $file] : []));
+        return 'Messaggio inviato ✔';
+      });
+    } else {
+      $msg = pro_modifica(function (&$X) use ($a, $pid) {
+        if (!isset($X[$pid])) return 'Promoter non trovata.';
+        if ($a === 'p_pw') { $n = pro_password(); $X[$pid]['hash'] = password_hash($n, PASSWORD_DEFAULT); $X[$pid]['tok'] = []; return 'Nuova password per ' . $X[$pid]['nome'] . ': ' . $n . '  (la vedi solo ora; gli altri tablet sono stati scollegati)'; }
+        if ($a === 'p_stato') { $X[$pid]['stato'] = $X[$pid]['stato'] === 'attiva' ? 'sospesa' : 'attiva'; if ($X[$pid]['stato'] === 'sospesa') $X[$pid]['tok'] = []; return $X[$pid]['nome'] . ': accesso ' . ($X[$pid]['stato'] === 'attiva' ? 'riattivato' : 'sospeso'); }
+        if ($a === 'p_modifica') { foreach (['nome' => 80, 'tel' => 40, 'zona' => 80, 'tesserino' => 30, 'ruolo' => 30] as $k => $m) $X[$pid][$k] = limpiar($_POST[$k] ?? '', $m); return 'Dati salvati: ' . $X[$pid]['nome']; }
+        if ($a === 'p_elimina') { $n = $X[$pid]['nome']; unset($X[$pid]); $_POST['ret_pr'] = ''; return 'Account eliminato: ' . $n . ' (la conversazione resta in archivio)'; }
+        return '';
+      });
+    }
+  }
   // -- impostazioni
   elseif ($a === 'imp') {
     $imp = [];
@@ -217,7 +278,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else $msg = 'Impostazioni salvate ✔';
   }
   $_SESSION['msg'] = $msg;
-  header('Location: admin.php?' . http_build_query(array_filter(['tab' => $_POST['tab'] ?? '', 's' => $_POST['ret_s'] ?? '', 'p' => $_POST['ret_p'] ?? ''])) . (isset($_POST['ancla']) ? '#' . $_POST['ancla'] : '')); exit;
+  header('Location: admin.php?' . http_build_query(array_filter(['tab' => $_POST['tab'] ?? '', 's' => $_POST['ret_s'] ?? '', 'p' => $_POST['ret_p'] ?? '', 'pr' => $_POST['ret_pr'] ?? ''])) . (isset($_POST['ancla']) ? '#' . $_POST['ancla'] : '')); exit;
 }
 
 // ---- dati per il pannello
@@ -227,6 +288,7 @@ $d = cargar(); $tit = cargar_tit(); $B = json_leggi(BAN_FILE); $BS = json_leggi(
 $porId = array_column($d, null, 'id');
 $nAttesa = count(array_filter($tit, fn($u) => $u['stato'] === 'attesa'));
 $osmU = json_leggi(PRIV . '/osm_ultimo.json');
+$nPro = chat_non_letti_admin(); $nRich = richieste_aperte();
 $hid = fn($a, $extra = '') => '<input type="hidden" name="csrf" value="' . $GLOBALS['C'] . '"><input type="hidden" name="a" value="' . $a . '"><input type="hidden" name="tab" value="' . h($GLOBALS['tab']) . '">' . $extra;
 function opts($arr, $sel, $multi = false) { $o = ''; foreach ($arr as $k => $v) $o .= '<option value="' . h($k) . '"' . (($multi ? in_array($k, (array)$sel, true) : $k === $sel) ? ' selected' : '') . '>' . h($v[0]) . '</option>'; return $o; }
 
@@ -241,9 +303,10 @@ adm_testa('Pannello');
   <div><b><?= num(count(array_filter($d, fn($x) => !empty($x['dest'])))) ?></b>in vetrina</div>
   <div><b><?= count($tit) ?></b>titolari<?= $nAttesa ? ' <em>' . $nAttesa . ' da approvare</em>' : '' ?></div>
   <div><b><?= count(array_filter($B, fn($b) => !empty($b['on']))) ?></b>banner attivi</div>
+  <div><b><?= count(pro_tutti()) ?></b>promoter<?= $nPro ? ' <em>' . $nPro . ' messaggi nuovi</em>' : '' ?><?= $nRich ? ' <em>' . $nRich . ' richieste aperte</em>' : '' ?></div>
 </div>
 <nav class="tabs">
-  <?php foreach (['titolari' => 'Titolari' . ($nAttesa ? " ($nAttesa)" : ''), 'banner' => 'Banner', 'attivita' => 'Attività', 'import' => 'Importa da OpenStreetMap', 'imp' => 'Impostazioni'] as $k => $l) echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>'; ?>
+  <?php foreach (['titolari' => 'Titolari' . ($nAttesa ? " ($nAttesa)" : ''), 'promoter' => 'Promoter' . ($nPro ? " ($nPro)" : ''), 'banner' => 'Banner', 'attivita' => 'Attività', 'import' => 'Importa da OpenStreetMap', 'imp' => 'Impostazioni'] as $k => $l) echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>'; ?>
 </nav>
 
 <?php if ($tab === 'titolari'):
@@ -361,6 +424,114 @@ document.getElementById('osmGo').addEventListener('click', async function () {
   } catch (e) { riga('✖ ' + e.message); }
   b.disabled = false; b.textContent = 'Ripeti l\'importazione';
 });
+</script>
+
+<?php elseif ($tab === 'promoter'):
+  $PR = pro_tutti(); $CH = chat_leggi();
+  $sel = preg_replace('/[^a-f0-9]/', '', $_GET['pr'] ?? '');
+  if (!isset($PR[$sel]) && !isset($CH['conv'][$sel])) $sel = '';
+  if ($sel && !empty($CH['conv'][$sel]['m'])) { // aprire la conversazione la segna come letta
+    $maxId = max(array_column($CH['conv'][$sel]['m'], 'id'));
+    if (($CH['conv'][$sel]['la'] ?? 0) < $maxId) { chat_modifica(function (&$c) use ($sel, $maxId) { $c['conv'][$sel]['la'] = $maxId; }); $CH['conv'][$sel]['la'] = $maxId; }
+  }
+  $ultId = function ($id) use ($CH) { $m = $CH['conv'][$id]['m'] ?? []; return $m ? $m[count($m) - 1]['id'] : 0; };
+  uasort($PR, fn($x, $y) => $ultId($y['id']) <=> $ultId($x['id']) ?: strcmp($x['nome'], $y['nome']));
+?>
+<section class="pro-adm">
+  <aside class="pro-l">
+    <div class="sec-row"><h2>Promoter</h2><a class="b" href="/promoter/" target="_blank">Apri l'app ↗</a></div>
+    <?php if (!$PR) echo '<p class="muted">Nessuna promoter ancora. Crea il primo accesso qui sotto.</p>'; ?>
+    <?php foreach ($PR as $p): $cv = $CH['conv'][$p['id']] ?? ['m' => []]; $nl = chat_non_letti($cv, 'a'); $ult = $cv['m'] ? $cv['m'][count($cv['m']) - 1] : null; ?>
+    <a class="pro-it<?= $sel === $p['id'] ? ' on' : '' ?><?= $p['stato'] !== 'attiva' ? ' off' : '' ?>" href="?tab=promoter&amp;pr=<?= h($p['id']) ?>">
+      <b><?= h($p['nome']) ?><?= $nl ? ' <em>' . $nl . '</em>' : '' ?></b>
+      <span><?= $ult ? h(mb_strimwidth($ult['tipo'] === 'rich' ? '📦 Richiesta materiali' : ($ult['t'] ?: '📎 ' . ($ult['file']['nome'] ?? 'allegato')), 0, 60, '…')) : h($p['zona'] ?: $p['email']) ?></span>
+      <small><?= $p['stato'] !== 'attiva' ? 'Sospesa · ' : '' ?><?= !empty($p['ultimo']) ? 'Vista ' . date('d/m H:i', strtotime($p['ultimo'])) : 'Mai entrata' ?></small>
+    </a>
+    <?php endforeach; ?>
+    <details class="box mt"><summary><b>Promo nell'app</b> (<?= count(promo_attive()) ?> attive)</summary>
+      <?php foreach (json_leggi(PROMO_FILE) as $pr): ?>
+      <form method="post" class="row2 mt"><?= $hid('p_promo_del', '<input type="hidden" name="prid" value="' . h($pr['id']) . '">') ?><span><b><?= h($pr['titolo']) ?></b><?= $pr['al'] ? ' · fino al ' . date('d/m/Y', strtotime($pr['al'])) . ($pr['al'] < date('Y-m-d') ? ' (scaduta)' : '') : '' ?></span><button class="no">Elimina</button></form>
+      <?php endforeach; ?>
+      <form class="form mt" method="post"><?= $hid('p_promo') ?>
+        <label>Titolo<input name="titolo" required maxlength="100" placeholder="Es. In Vetrina: primi 3 mesi in regalo"></label>
+        <label>Descrizione e condizioni<textarea name="testo" rows="3" maxlength="600"></textarea></label>
+        <label>Codice (facoltativo)<input name="codice" maxlength="30"></label>
+        <label>Valida fino al (facoltativo)<input type="date" name="al"></label>
+        <button class="btn">Pubblica promo</button>
+        <p class="muted small">Le promo compaiono in cima a «Merchandising» nell'app delle promoter.</p>
+      </form>
+    </details>
+    <details class="box mt" <?= !$PR ? 'open' : '' ?>><summary><b>+ Nuova promoter</b></summary>
+      <form class="form mt" method="post"><?= $hid('p_nuova') ?>
+        <label>Nome e cognome<input name="nome" required maxlength="80"></label>
+        <label>Email (per accedere)<input type="email" name="email" required maxlength="120"></label>
+        <label>Cellulare<input name="tel" maxlength="40"></label>
+        <label>Zona / quartieri<input name="zona" maxlength="80" placeholder="Es. Vomero, Arenella"></label>
+        <label>N. tesserino<input name="tesserino" maxlength="30"></label>
+        <label>Ruolo<select name="ruolo"><option>Promoter</option><option>Team Leader</option><option>District Manager</option></select></label>
+        <button class="btn">Crea accesso</button>
+        <p class="muted small">La password viene generata e mostrata una sola volta. La promoter entra da <b>napoliup.it/promoter/</b> e può installare l'app sul tablet.</p>
+      </form>
+    </details>
+  </aside>
+  <div class="pro-c">
+  <?php if (!$sel): ?>
+    <div class="box"><h3>App Promoter</h3><p class="muted">Scegli una promoter a sinistra per leggere i messaggi, rispondere, inviare file e aggiornare le richieste di materiali. Quando una promoter scrive ricevi un'email all'indirizzo delle notifiche (Impostazioni), al massimo una ogni 10 minuti per promoter.</p>
+    <?php if ($nRich): ?><p><b><?= $nRich ?></b> richieste di materiali da evadere.</p><?php endif; ?></div>
+  <?php else: $p = $PR[$sel] ?? ['id' => $sel, 'nome' => 'Account eliminato', 'email' => '', 'stato' => 'eliminata']; $cv = $CH['conv'][$sel] ?? ['m' => []]; ?>
+    <div class="sec-row pro-h"><div><h2><?= h($p['nome']) ?> <small class="muted"><?= h($p['ruolo'] ?? '') ?></small></h2><p class="muted"><?= h($p['email']) ?><?= !empty($p['tel']) ? ' · <a href="tel:' . h($p['tel']) . '">' . h($p['tel']) . '</a>' : '' ?><?= !empty($p['zona']) ? ' · ' . h($p['zona']) : '' ?><?= !empty($p['tesserino']) ? ' · tesserino ' . h($p['tesserino']) : '' ?></p></div>
+    <?php if (isset($PR[$sel])): ?><div class="row2">
+      <form method="post"><?= $hid('p_pw', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '">') ?><button onclick="return confirm('Generare una nuova password? Gli altri tablet verranno scollegati.')">Nuova password</button></form>
+      <form method="post"><?= $hid('p_stato', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '">') ?><button class="<?= $p['stato'] === 'attiva' ? 'no' : 'ok' ?>"><?= $p['stato'] === 'attiva' ? 'Sospendi' : 'Riattiva' ?></button></form>
+      <form method="post"><?= $hid('p_elimina', '<input type="hidden" name="pid" value="' . h($sel) . '">') ?><button class="no" onclick="return confirm('Eliminare l\'account? La conversazione resta in archivio.')">Elimina</button></form>
+    </div><?php endif; ?></div>
+    <?php if (isset($PR[$sel])): ?>
+    <details class="box"><summary>Modifica dati</summary>
+      <form class="ed" method="post"><?= $hid('p_modifica', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '">') ?>
+        <?php foreach (['nome' => 'Nome', 'tel' => 'Cellulare', 'zona' => 'Zona', 'tesserino' => 'Tesserino', 'ruolo' => 'Ruolo'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($p[$k] ?? '') . '"></label>'; ?>
+        <button>Salva</button></form>
+    </details>
+    <?php endif; ?>
+    <div class="pro-chat" id="pchat">
+      <?php if (!$cv['m']) echo '<p class="muted">Nessun messaggio.</p>'; ?>
+      <?php foreach ($cv['m'] as $m): $io = $m['da'] === 'a'; ?>
+      <div class="pm <?= $m['tipo'] === 'stato' ? 'pm-sys' : ($io ? 'pm-io' : 'pm-lei') ?>">
+        <?php if ($m['tipo'] === 'rich'): ?>
+          <b>📦 Richiesta materiali<?= !empty($m['urgente']) ? ' · <span class="urg">URGENTE</span>' : '' ?></b>
+          <ul><?php foreach ($m['voci'] as $v) echo '<li>' . (int)$v[1] . ' × ' . h($v[0]) . '</li>'; ?></ul>
+          <?php if ($m['t']) echo '<p>' . nl2br(h($m['t'])) . '</p>'; ?>
+          <p class="muted small">Consegna: <?= ($m['consegna'] ?? '') === 'spedizione' ? 'spedizione a casa' : 'ritiro' ?></p>
+          <form method="post" class="row2"><?= $hid('p_rstato', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '"><input type="hidden" name="mid" value="' . (int)$m['id'] . '">') ?>
+            <select name="stato"><?php foreach (STATI_RICH as $k => $l) echo '<option value="' . $k . '"' . (($m['stato'] ?? 'nuova') === $k ? ' selected' : '') . '>' . h($l) . '</option>'; ?></select><button>Aggiorna stato</button></form>
+        <?php else: ?>
+          <?php if ($m['t']) echo '<p>' . nl2br(h($m['t'])) . '</p>'; ?>
+          <?php if (!empty($m['file'])): $fu = '?pfile=' . rawurlencode($m['file']['f']) . '&amp;n=' . rawurlencode($m['file']['nome']); ?>
+            <?= str_starts_with($m['file']['mime'], 'image/') ? '<a href="' . $fu . '" target="_blank"><img src="' . $fu . '" alt="" class="pm-img"></a>' : '<a class="b" href="' . $fu . '" target="_blank">📎 ' . h($m['file']['nome']) . ' (' . (int)$m['file']['kb'] . ' KB)</a>' ?>
+          <?php endif; ?>
+        <?php endif; ?>
+        <time><?= date('d/m H:i', strtotime($m['q'])) ?><?= $io && $m['tipo'] !== 'stato' ? (($cv['lp'] ?? 0) >= $m['id'] ? ' · letto' : ' · inviato') : '' ?></time>
+      </div>
+      <?php endforeach; ?>
+    </div>
+    <?php if (isset($PR[$sel])): ?>
+    <form class="pro-f box" method="post" enctype="multipart/form-data"><?= $hid('p_msg', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '">') ?>
+      <textarea name="t" rows="3" placeholder="Rispondi a <?= h(explode(' ', $p['nome'])[0]) ?>…" id="pt"></textarea>
+      <div class="row2"><label class="inl">Allega (PDF, JPG, PNG · max 10 MB) <input type="file" name="file" accept="application/pdf,image/*"></label><button class="btn">Invia</button></div>
+    </form>
+    <?php endif; ?>
+  <?php endif; ?>
+  </div>
+</section>
+<script>
+(function () { // aggiorna da sola quando arriva un messaggio nuovo (se non stai scrivendo)
+  var seq = <?= (int)$CH['seq'] ?>, c = document.getElementById('pchat'); if (c) c.scrollTop = c.scrollHeight;
+  setInterval(function () {
+    fetch('admin.php?pnuovi=1', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      var t = document.getElementById('pt');
+      if (j.seq > seq && (!t || !t.value.trim()) && !document.querySelector('.pro-adm input[type=file]')?.value) location.reload();
+    }).catch(function () {});
+  }, 8000);
+})();
 </script>
 
 <?php elseif ($tab === 'imp'): $I = cfg(); ?>
