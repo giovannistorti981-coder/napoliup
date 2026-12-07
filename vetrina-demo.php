@@ -44,6 +44,17 @@ $DEMO = [
 $k = $_GET['a'] ?? 'lampara';
 if (!isset($DEMO[$k])) $k = 'lampara';
 $A = $DEMO[$k];
+$BAN = !empty($_GET['ban']); // variante con banner sponsorizzati di esempio (per l'App Promoter)
+// Banner di ESEMPIO, inserzionisti inventati. La dicitura «Sponsorizzato» è obbligatoria (D.Lgs. 145/2007).
+function ban_demo(string $tipo): string {
+  $B = [
+    'top' => ['Vesuvio Mobility', 'Scooter elettrici a noleggio in tutta Napoli', '−20% sul primo noleggio', 'Prenota in app', 'b1'],
+    'mid' => ['Enoteca Partenope', 'Vini campani a casa tua in 24 ore', 'Falanghina, Aglianico, Lacryma Christi', 'Scopri la selezione', 'b2'],
+    'side' => ['Palestra Molo 9', 'Prima settimana gratis', 'Corsi, sala pesi e piscina a due passi dal mare', 'Prova gratis', 'b3'],
+  ][$tipo];
+  return '<aside class="vt-ban vt-ban-' . $tipo . ' ' . $B[4] . '" aria-label="Spazio pubblicitario"><span class="vt-ban-lab">Sponsorizzato</span><span class="vt-ban-es">Banner di esempio</span>'
+    . '<div class="vt-ban-in"><b>' . h($B[0]) . '</b><strong>' . h($B[1]) . '</strong><span>' . h($B[2]) . '</span></div><span class="vt-ban-cta">' . h($B[3]) . ' →</span></aside>';
+}
 $Q = QUARTIERI[$A['q']] ?? ['Napoli', '', 0, 0, ''];
 $CAT = CATEGORIE[$A['cat']];
 
@@ -75,8 +86,8 @@ $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' 
 ?>
 <div class="vt-wrap" style="--acc:<?= $A['acc'] ?>;--acc2:<?= $A['acc2'] ?>;--accc:<?= $A['accc'] ?>;--fd:<?= h($A['font']) ?>">
   <div class="vt-demo">
-    <span><b>Anteprima del layout In Vetrina</b> · attività inventata, dati di esempio</span>
-    <nav><?php foreach ($DEMO as $dk => $d) echo '<a href="?a=' . $dk . '"' . ($dk === $k ? ' aria-current="page"' : '') . '>' . h($d['n']) . ' <small>' . h($d['tipo']) . '</small></a>'; ?></nav>
+    <span><b>Anteprima del layout In Vetrina</b> · attività inventata, dati di esempio<?= $BAN ? ' · <b>con banner sponsorizzati di esempio</b>' : '' ?></span>
+    <nav><?php foreach ($DEMO as $dk => $d) echo '<a href="?a=' . $dk . ($BAN ? '&amp;ban=1' : '') . '"' . ($dk === $k ? ' aria-current="page"' : '') . '>' . h($d['n']) . ' <small>' . h($d['tipo']) . '</small></a>'; ?></nav>
   </div>
 
   <header class="vt-cover">
@@ -101,6 +112,7 @@ $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' 
     <a class="vt-scroll" href="#storia" aria-label="Scopri di più"><span></span></a>
   </header>
   <div class="vt-maiolica" aria-hidden="true"></div>
+  <?php if ($BAN) echo '<div class="vt-sec vt-ban-w">' . ban_demo('top') . '</div>'; ?>
 
   <section class="vt-sec vt-intro" id="storia">
     <div class="vt-story">
@@ -120,6 +132,7 @@ $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' 
       <p><?= icona('pin', 16) ?> <?= h($A['d']) ?>, <?= h($Q[0]) ?></p>
       <p><?= icona('tel', 16) ?> <a href="tel:<?= h(str_replace(' ', '', $A['tel'])) ?>"><?= h($A['tel']) ?></a></p>
       <a class="vt-btn vt-btn-p vt-wide" href="<?= h($wa) ?>" rel="nofollow"><?= icona('wa', 18) ?> <?= h($A['cta']) ?></a>
+      <?php if ($BAN) echo ban_demo('side'); ?>
     </aside>
   </section>
 
@@ -136,6 +149,7 @@ $maps = 'https://www.google.com/maps/dir/?api=1&destination=' . $A['lat'] . ',' 
     </div>
   </section>
 
+  <?php if ($BAN) echo '<div class="vt-sec vt-ban-w">' . ban_demo('mid') . '</div>'; ?>
   <section class="vt-sec vt-gal">
     <div class="vt-head"><p class="vt-label">Galleria</p><h2>Dentro <?= h($A['n']) ?></h2></div>
     <div class="vt-mosaic" data-n="<?= count($A['galleria']) ?>">

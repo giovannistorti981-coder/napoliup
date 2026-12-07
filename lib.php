@@ -438,7 +438,7 @@ function banner_slot(string $pos, array $ctx = []): string {
   con_blocco(PRIV . '/banner_stat.json', function (&$s) use ($b) { $s[$b['id']]['i'] = ($s[$b['id']]['i'] ?? 0) + 1; });
   $img = '<img src="' . h($b['img']) . '" alt="' . h($b['alt'] ?: $b['titolo']) . '" loading="lazy">';
   if (!empty($b['img_m'])) $img = '<picture><source media="(max-width:640px)" srcset="' . h($b['img_m']) . '">' . $img . '</picture>';
-  return '<aside class="ban ban-' . h($pos) . '" aria-label="Spazio pubblicitario"><span class="ban-lab">Sponsor</span>'
+  return '<aside class="ban ban-' . h($pos) . '" aria-label="Spazio pubblicitario"><span class="ban-lab">Sponsorizzato</span>'
     . (!empty($b['url']) ? '<a href="/b/' . h($b['id']) . '" target="_blank" rel="sponsored noopener">' . $img . '</a>' : $img) . '</aside>';
 }
 
