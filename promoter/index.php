@@ -31,12 +31,12 @@ if ($wa && strlen($wa) <= 10) $wa = '39' . $wa;
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>NapoliUp Promoter</title>
+<title>NapoliUp</title>
 <meta name="theme-color" content="#0b1f33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NapoliUp Promoter">
+<meta name="apple-mobile-web-app-title" content="NapoliUp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
