@@ -432,6 +432,7 @@ function banner_attivi(string $pos, array $ctx = []) {
   return $o;
 }
 function banner_slot(string $pos, array $ctx = []): string {
+  if (defined('DEMO_BAN')) return banner_esempio($pos); // anteprima per l'App Promoter (promoter/demo-home.php)
   $l = banner_attivi($pos, $ctx);
   if (!$l) return '';
   $b = $l[array_rand($l)];
@@ -440,6 +441,16 @@ function banner_slot(string $pos, array $ctx = []): string {
   if (!empty($b['img_m'])) $img = '<picture><source media="(max-width:640px)" srcset="' . h($b['img_m']) . '">' . $img . '</picture>';
   return '<aside class="ban ban-' . h($pos) . '" aria-label="Spazio pubblicitario"><span class="ban-lab">Sponsorizzato</span>'
     . (!empty($b['url']) ? '<a href="/b/' . h($b['id']) . '" target="_blank" rel="sponsored noopener">' . $img . '</a>' : $img) . '</aside>';
+}
+
+/** Banner di ESEMPIO (inserzionisti inventati) per mostrare ai clienti dove appare la pubblicità. Solo nell'App Promoter. */
+function banner_esempio(string $pos): string {
+  $B = ['home' => ['Vesuvio Mobility', 'Scooter elettrici a noleggio in tutta Napoli', '−20% sul primo noleggio', 'Prenota in app', '#0a7cc1,#12b3a8'],
+    'footer' => ['Enoteca Partenope', 'Vini campani a casa tua in 24 ore', 'Falanghina, Aglianico, Lacryma Christi', 'Scopri la selezione', '#5b1530,#8d2546']];
+  if (!isset($B[$pos])) return '';
+  [$n, $t, $s, $c, $g] = $B[$pos];
+  return '<aside id="ban-' . $pos . '" class="ban ban-' . $pos . ' ban-es" aria-label="Spazio pubblicitario" style="--g:linear-gradient(120deg,' . $g . ')"><span class="ban-lab">Sponsorizzato</span>'
+    . '<div class="ban-es-in"><div><b>' . h($n) . '</b><strong>' . h($t) . '</strong><span>' . h($s) . '</span></div><em>' . h($c) . ' →</em><small>Banner di esempio</small></div></aside>';
 }
 
 // ---------------------------------------------------------------- Card attività

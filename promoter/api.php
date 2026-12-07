@@ -97,6 +97,13 @@ switch ($a) {
     usort($r, fn($a, $b) => $a['pos'] <=> $b['pos'] ?: strcmp($a['n'], $b['n']));
     esci_json(['r' => array_slice($r, 0, 20)]);
 
+  case 'rubrica': // tutte le attività con i contatti, in forma compatta (il tablet la salva per usarla offline)
+    $o = [];
+    foreach (cargar() as $x) $o[] = [$x['id'], $x['n'], $x['sub'] ?? '', $x['cat'] ?? '', $x['q'] ?? '', $x['d'] ?? '', $x['tel'] ?? '', $x['wa'] ?? '', !empty($x['dest']) ? 2 : (!empty($x['own']) ? 1 : 0)];
+    usort($o, fn($a, $b) => strcasecmp($a[1], $b[1]));
+    header('Cache-Control: private, no-cache');
+    esci_json(['r' => $o, 'cat' => array_map(fn($c) => $c[0], CATEGORIE), 'q' => array_map(fn($q) => $q[0], QUARTIERI), 'agg' => date('c')]);
+
   case 'pw':
     $att = (string)($_POST['att'] ?? ''); $n1 = (string)($_POST['pw1'] ?? '');
     if (!password_verify($att, $P['hash'])) esci_json(['err' => 'La password attuale non è corretta.'], 400);

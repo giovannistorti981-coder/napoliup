@@ -224,6 +224,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_POST['ret_pr'] = $id;
         return 'Accesso creato per ' . $X[$id]['nome'] . '. Email: ' . $email . ' · Password: ' . $nuova . '  (la vedi solo ora: comunicala alla promoter con il link ' . SITE . '/promoter/)';
       });
+    } elseif ($a === 'p_promo' || $a === 'p_promo_del') {
+      $msg = con_blocco(PROMO_FILE, function (&$L) use ($a) {
+        if ($a === 'p_promo_del') { $id = $_POST['prid'] ?? ''; $L = array_values(array_filter($L, fn($x) => $x['id'] !== $id)); return 'Promo eliminata.'; }
+        $t = limpiar($_POST['titolo'] ?? '', 100); if (!$t) return 'Scrivi il titolo della promo.';
+        $L[] = ['id' => bin2hex(random_bytes(4)), 'titolo' => $t, 'testo' => limpiar($_POST['testo'] ?? '', 600), 'codice' => strtoupper(limpiar($_POST['codice'] ?? '', 30)),
+          'al' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['al'] ?? '') ? $_POST['al'] : '', 'creato' => date('c')];
+        return 'Promo pubblicata nell\'app: ' . $t;
+      });
     } elseif ($a === 'p_msg' || $a === 'p_rstato') {
       $file = !empty($_FILES['file']['tmp_name']) ? pro_salva_file($_FILES['file']) : null;
       if (!empty($_FILES['file']['tmp_name']) && !$file) $msg = 'Allegato non valido: PDF, JPG o PNG fino a 10 MB.';
@@ -440,6 +448,19 @@ document.getElementById('osmGo').addEventListener('click', async function () {
       <small><?= $p['stato'] !== 'attiva' ? 'Sospesa · ' : '' ?><?= !empty($p['ultimo']) ? 'Vista ' . date('d/m H:i', strtotime($p['ultimo'])) : 'Mai entrata' ?></small>
     </a>
     <?php endforeach; ?>
+    <details class="box mt"><summary><b>Promo nell'app</b> (<?= count(promo_attive()) ?> attive)</summary>
+      <?php foreach (json_leggi(PROMO_FILE) as $pr): ?>
+      <form method="post" class="row2 mt"><?= $hid('p_promo_del', '<input type="hidden" name="prid" value="' . h($pr['id']) . '">') ?><span><b><?= h($pr['titolo']) ?></b><?= $pr['al'] ? ' · fino al ' . date('d/m/Y', strtotime($pr['al'])) . ($pr['al'] < date('Y-m-d') ? ' (scaduta)' : '') : '' ?></span><button class="no">Elimina</button></form>
+      <?php endforeach; ?>
+      <form class="form mt" method="post"><?= $hid('p_promo') ?>
+        <label>Titolo<input name="titolo" required maxlength="100" placeholder="Es. In Vetrina: primi 3 mesi in regalo"></label>
+        <label>Descrizione e condizioni<textarea name="testo" rows="3" maxlength="600"></textarea></label>
+        <label>Codice (facoltativo)<input name="codice" maxlength="30"></label>
+        <label>Valida fino al (facoltativo)<input type="date" name="al"></label>
+        <button class="btn">Pubblica promo</button>
+        <p class="muted small">Le promo compaiono in cima a «Merchandising» nell'app delle promoter.</p>
+      </form>
+    </details>
     <details class="box mt" <?= !$PR ? 'open' : '' ?>><summary><b>+ Nuova promoter</b></summary>
       <form class="form mt" method="post"><?= $hid('p_nuova') ?>
         <label>Nome e cognome<input name="nome" required maxlength="80"></label>

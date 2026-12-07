@@ -26,6 +26,7 @@
     $$('.view').forEach(function (s) { s.hidden = s.id !== 'v-' + v; });
     $$('.rail [data-v]').forEach(function (a) { a.classList.toggle('on', a.dataset.v === v && !a.classList.contains('rail-brand')); });
     window.scrollTo(0, 0);
+    if (v === 'rubrica') rubrica();
     if (v === 'supporto') { sync(); segnaLetti(); setTimeout(function () { var l = $('[data-chat]'); l.scrollTop = l.scrollHeight; }, 50); }
     pianifica();
   }
@@ -75,6 +76,49 @@
   });
   function chiudiViewer() { V.hidden = true; VF.src = 'about:blank'; document.body.classList.remove('lock'); if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !V.hidden) chiudiViewer(); });
+
+
+  // ---------------------------------------------------------------- rubrica di tutte le attività (salvata sul tablet per l'uso offline)
+  var R = null, RF = $('[data-rub-f]'), RL = $('[data-rub]'), RM = $('[data-rub-more]'), quanti = 60, rT;
+  var STATI = ['Da rivendicare', 'Rivendicata', 'In Vetrina'];
+  function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function rubrica() {
+    if (R) return;
+    R = { r: [] };
+    fetch('api.php?a=rubrica', { credentials: 'same-origin' }).then(function (r) { if (r.status === 401) location.reload(); return r.json(); }).then(function (j) {
+      R = j; R.r.forEach(function (x) { x.k = norm(x[1] + ' ' + x[2] + ' ' + x[5] + ' ' + (j.q[x[4]] || '')); });
+      var opt = function (o) { return Object.keys(o).sort(function (a, b) { return o[a].localeCompare(o[b]); }).map(function (k) { return '<option value="' + esc(k) + '">' + esc(o[k]) + '</option>'; }).join(''); };
+      RF.q.insertAdjacentHTML('beforeend', opt(j.q)); RF.c.insertAdjacentHTML('beforeend', opt(j.cat));
+      $('[data-rub-info]').textContent = j.r.length.toLocaleString('it-IT') + ' attività di Napoli. Tocca un numero per chiamare. Aggiornata il ' + new Date(j.agg).toLocaleDateString('it-IT') + (navigator.onLine ? '' : ' (copia salvata sul tablet)') + '.';
+      filtraRub();
+    }).catch(function () { R = null; $('[data-rub-info]').textContent = 'Rubrica non disponibile: serve la connessione per scaricarla la prima volta.'; });
+  }
+  function filtraRub(piu) {
+    if (!R || !R.r.length) return;
+    if (!piu) quanti = 60;
+    var w = norm(RF.s.value).split(/\s+/).filter(Boolean), q = RF.q.value, c = RF.c.value, st = RF.st.value, tel = RF.tel.checked;
+    var l = R.r.filter(function (x) {
+      if (q && x[4] !== q) return false; if (c && x[3] !== c) return false; if (st !== '' && String(x[8]) !== st) return false; if (tel && !x[6] && !x[7]) return false;
+      for (var i = 0; i < w.length; i++) if (x.k.indexOf(w[i]) < 0) return false;
+      return true;
+    });
+    $('[data-rub-n]').textContent = l.length.toLocaleString('it-IT') + ' risultati';
+    RL.innerHTML = l.slice(0, quanti).map(function (x) {
+      var t = x[6] ? x[6].replace(/[^\d+]/g, '') : '', wa = (x[7] || x[6] || '').replace(/\D/g, '');
+      if (wa && wa.length <= 10) wa = '39' + wa;
+      var cell = /^(\+?39)?3/.test((x[7] || x[6] || '').replace(/[^\d+]/g, ''));
+      return '<div class="rc"><div class="rc-t"><b>' + esc(x[1]) + '</b><small>' + esc([x[2], x[5], R.q[x[4]]].filter(Boolean).join(' · ')) + '</small></div>' +
+        '<em class="st' + (x[8] === 2 ? ' st-v' : x[8] === 1 ? ' st-t' : '') + '">' + STATI[x[8]] + '</em>' +
+        '<div class="rc-b">' + (t ? '<a class="mini mini-p" href="tel:' + esc(t) + '">' + esc(x[6]) + '</a>' : '<span class="muted small">Nessun telefono</span>') +
+        (x[7] || cell ? '<a class="mini mini-wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        '<button class="mini" type="button" data-open="/attivita/' + esc(x[0]) + '/" data-title="' + esc(x[1]) + '">Scheda</button></div></div>';
+    }).join('') || '<p class="muted">Nessuna attività con questi filtri.</p>';
+    RM.hidden = l.length <= quanti;
+  }
+  RF.addEventListener('input', function () { clearTimeout(rT); rT = setTimeout(function () { filtraRub(); }, 150); });
+  RF.addEventListener('change', function () { filtraRub(); });
+  RM.addEventListener('click', function () { quanti += 100; filtraRub(true); });
+  if (vista === 'rubrica') rubrica();
 
   // ---------------------------------------------------------------- invio dei file del kit al cliente
   $$('[data-share]').forEach(function (b) {
@@ -171,8 +215,8 @@
   bI.addEventListener('click', function () { if (promptInst) { promptInst.prompt(); promptInst = null; bI.hidden = true; } });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (reg) {
-      var lista = []; P.kit.forEach(function (f) { lista.push('api.php?a=kit&f=' + f + '.pdf', 'api.php?a=kit&f=' + f + '.jpg'); });
-      lista.push('demo.php?a=lampara', 'demo.php?a=sorella-luna', 'demo.php?a=lampara&ban=1', 'demo.php?a=sorella-luna&ban=1');
+      var lista = []; P.kit.forEach(function (f) { lista.push('api.php?a=kit&f=' + f + '.pdf', 'api.php?a=kit&f=' + f + '.jpg'); }); lista.push('api.php?a=rubrica');
+      lista.push('demo-home.php', 'demo.php?a=lampara', 'demo.php?a=sorella-luna', 'demo.php?a=lampara&ban=1', 'demo.php?a=sorella-luna&ban=1');
       reg.active.postMessage({ precache: lista });
     });
     navigator.serviceWorker.addEventListener('message', function (e) {

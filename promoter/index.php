@@ -79,7 +79,8 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
   <nav class="rail" aria-label="Sezioni">
     <a class="rail-brand" href="#home" data-v="home" aria-label="Home"><?= logo_svg(36) ?></a>
     <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><path d="M12 3 2 11h3v9h6v-6h2v6h6v-9h3z"/></svg><span>Home</span></a>
-    <a href="#kit" data-v="kit"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg><span>Kit vendita</span></a>
+    <a href="#kit" data-v="kit"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg><span>Merchandising</span></a>
+    <a href="#rubrica" data-v="rubrica"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg><span>Rubrica</span></a>
     <a href="#vetrine" data-v="vetrine"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg><span>Vetrine demo</span></a>
     <a href="#banner" data-v="banner"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14zM5 7h14v4H5z"/></svg><span>Con banner</span></a>
     <a href="#supporto" data-v="supporto"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg><span>Supporto</span><b class="badge" data-badge hidden></b></a>
@@ -99,17 +100,26 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
       </form>
       <div class="find-r" data-find-r></div>
       <div class="tiles">
-        <a class="tile t-kit" href="#kit"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg></span><b>Kit vendita</b><span>Volantino, brochure, vetrofania, moduli e script</span></a>
-        <a class="tile t-vet" href="#vetrine"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg></span><b>Vetrine demo</b><span>Mostra al cliente come sarà la sua pagina In Vetrina</span></a>
-        <a class="tile t-ban" href="#banner"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7h14v4H5z"/></svg></span><b>Demo con banner</b><span>Le vetrine con gli spazi sponsorizzati e i formati</span></a>
+        <a class="tile t-kit" href="#kit"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg></span><b>Merchandising</b><span>Promo in corso, volantino, brochure, vetrofania e moduli</span></a>
+        <a class="tile t-rub" href="#rubrica"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg></span><b>Rubrica attività</b><span>Tutte le attività di Napoli, da chiamare con un tocco</span></a>
         <a class="tile t-sup" href="#supporto"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></span><b>Supporto</b><span>Scrivi a NapoliUp o chiedi altri materiali</span><b class="badge" data-badge hidden></b></a>
+        <a class="tile t-vet" href="#vetrine"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg></span><b>Vetrine demo</b><span>Mostra al cliente come sarà la sua pagina In Vetrina</span></a>
+        <a class="tile t-ban" href="#banner"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7h14v4H5z"/></svg></span><b>Demo con banner</b><span>La home di NapoliUp e le vetrine con un banner sponsorizzato</span></a>
       </div>
       <div class="tip"><b>Ricorda</b> Si entra mostrando la scheda gratuita che l'attività ha già: cercala qui sopra. Poi la demo In Vetrina, il prezzo detto una volta (<?= h(cfg('prezzo_vetrina', '99 € / anno')) ?>) e il Modulo d'ordine.</div>
     </section>
 
     <!-- KIT -->
     <section class="view" id="v-kit" hidden>
-      <header class="vh"><h1>Kit vendita</h1><p class="muted">Tocca per aprire. Con <b>Invia</b> mandi il file al cliente (WhatsApp, email…). I file restano sul tablet anche offline.</p></header>
+      <header class="vh"><h1>Merchandising</h1><p class="muted">Promo in corso e materiali. Tocca per aprire. Con <b>Invia</b> mandi il file al cliente (WhatsApp, email…). I file restano sul tablet anche offline.</p></header>
+      <h2 class="gh">Promo in corso <small>Da proporre ai clienti durante la visita.</small></h2>
+      <?php $PROMO = promo_attive(); if (!$PROMO) echo '<p class="muted">Nessuna promo attiva in questo momento.</p>'; ?>
+      <div class="promo">
+        <?php foreach ($PROMO as $pr): ?>
+        <article class="pc"><span class="pc-k">Promo</span><h3><?= h($pr['titolo']) ?></h3><?php if ($pr['testo']) echo '<p>' . nl2br(h($pr['testo'])) . '</p>'; ?>
+          <div class="pc-f"><?= !empty($pr['codice']) ? '<b class="pc-c">' . h($pr['codice']) . '</b>' : '' ?><?= !empty($pr['al']) ? '<small>Valida fino al ' . date('d/m/Y', strtotime($pr['al'])) . '</small>' : '' ?></div></article>
+        <?php endforeach; ?>
+      </div>
       <?php foreach ($gruppi as $g => [$tit, $sub]): ?>
       <h2 class="gh"><?= h($tit) ?> <small><?= h($sub) ?></small></h2>
       <div class="kit">
@@ -123,6 +133,21 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
       </div>
       <?php endforeach; ?>
       <p class="muted small">Ti serve un materiale stampato o un file che non c'è? <a href="#supporto" data-goto-rich>Richiedilo a NapoliUp</a>.</p>
+    </section>
+
+    <!-- RUBRICA -->
+    <section class="view" id="v-rubrica" hidden>
+      <header class="vh vh-row"><div><h1>Rubrica attività</h1><p class="muted" data-rub-info>Caricamento della rubrica…</p></div></header>
+      <form class="rub-f" data-rub-f onsubmit="return false">
+        <input type="search" name="s" placeholder="Nome, via o tipo di attività…" autocomplete="off" aria-label="Cerca nella rubrica">
+        <select name="q" aria-label="Quartiere"><option value="">Tutti i quartieri</option></select>
+        <select name="c" aria-label="Categoria"><option value="">Tutte le categorie</option></select>
+        <select name="st" aria-label="Stato"><option value="">Tutte</option><option value="0">Da rivendicare</option><option value="1">Rivendicate</option><option value="2">In Vetrina</option></select>
+        <label class="chk"><input type="checkbox" name="tel" value="1" checked> Solo con telefono</label>
+      </form>
+      <p class="muted small" data-rub-n></p>
+      <div class="rub" data-rub></div>
+      <button class="btn-ghost rub-more" type="button" data-rub-more hidden>Mostra altre</button>
     </section>
 
     <!-- VETRINE DEMO -->
@@ -148,6 +173,9 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
     <!-- DEMO CON BANNER -->
     <section class="view" id="v-banner" hidden>
       <header class="vh"><h1>Demo con banner</h1><p class="muted">Come appare la pubblicità su NapoliUp. Ogni banner porta sempre la dicitura <b>«Sponsorizzato»</b>: è obbligatoria (pubblicità riconoscibile, D.Lgs. 145/2007).</p></header>
+      <button class="demo d-home d-ban" type="button" data-open="demo-home.php#ban-home" data-title="Home di NapoliUp · demo con banner">
+        <span class="demo-k">Pagina principale</span><b>Home di NapoliUp</b><span>napoliup.it</span><small>La home del sito con un banner ipotetico sotto la ricerca e uno sopra il footer: è lo spazio più visto</small><span class="demo-go">Mostra a schermo intero →</span>
+      </button>
       <div class="demos">
         <?php foreach ($demo as [$k, $n, $sub, $desc, $tema]): ?>
         <button class="demo d-<?= $tema ?> d-ban" type="button" data-open="demo.php?a=<?= $k ?>&amp;ban=1" data-title="<?= h($n) ?> · demo con banner">

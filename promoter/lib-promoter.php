@@ -6,6 +6,8 @@ const PRO_FILE = PRIV . '/promoter.json';        // account delle promoter
 const CHAT_FILE = PRIV . '/promoter_chat.json';  // conversazioni di supporto
 const PFILE_DIR = PRIV . '/promoter_file';       // allegati (fuori dal sito pubblico)
 const KIT_DIR = __DIR__ . '/kit';
+const PROMO_FILE = PRIV . '/promoter_promo.json'; // promo da proporre ai clienti, gestite dal pannello
+function promo_attive(): array { $oggi = date('Y-m-d'); return array_values(array_filter(json_leggi(PROMO_FILE), fn($x) => empty($x['al']) || $x['al'] >= $oggi)); }
 
 // Materiale dell'app: [file, titolo, descrizione, gruppo]. Gruppi: kit (da mostrare/lasciare), cliente (moduli da firmare), tuoi (uso personale)
 const KIT = [
