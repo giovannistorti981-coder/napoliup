@@ -1,5 +1,5 @@
 /* Service worker dell'App Promoter: kit e vetrine demo disponibili anche senza connessione */
-var V = 'nup-pro-5', KIT = 'nup-pro-kit', SHELL = ['./', 'app.css', 'app.js', 'manifest.webmanifest', '/assets/img/icon.svg', '/assets/fonts/poppins-latin-400-normal.woff2', '/assets/fonts/poppins-latin-600-normal.woff2', '/assets/fonts/poppins-latin-700-normal.woff2', '/assets/fonts/poppins-latin-800-normal.woff2'];
+var V = 'nup-pro-6', KIT = 'nup-pro-kit', SHELL = ['./', 'app.css', 'app.js', 'manifest.webmanifest', '/assets/img/icon.svg', '/assets/fonts/poppins-latin-400-normal.woff2', '/assets/fonts/poppins-latin-600-normal.woff2', '/assets/fonts/poppins-latin-700-normal.woff2', '/assets/fonts/poppins-latin-800-normal.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));

@@ -65,3 +65,5 @@
 .com-grid legend a{font-weight:400;margin-left:6px}
 .com-grid .chk{display:flex;gap:6px;align-items:baseline;margin:3px 0;font-weight:400}
 .com-grid .chk small{margin-left:auto;white-space:nowrap}
+.lst input{width:100%;min-width:60px}
+.lst td:nth-child(2) input{min-width:260px}

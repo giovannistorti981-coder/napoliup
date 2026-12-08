@@ -109,7 +109,7 @@ cabecera($x['n'] . ' – ' . $sub . ' ' . prep_a($dove) . ' | NapoliUp', $desc, 
           <?php else: ?><p><?= h(orari_osm_it($x['oh'])) ?></p><p class="muted">Orari da fonte pubblica: verifica con l'attività.</p><?php endif; ?>
         </section><?php endif; ?>
 
-        <?= banner_slot('scheda', ['cat' => $x['cat'], 'q' => $x['q'] ?? '']) ?>
+        <?= banner_slot('scheda', banner_ctx($x['cat'] ?? '', $x['q'] ?? '', '')) ?>
 
         <?php if (empty($x['own'])): ?><section class="s-box s-claim"><h2>È la tua attività?</h2><p>Rivendica la scheda gratis: aggiungi foto, orari, descrizione e social, e rispondi ai clienti su WhatsApp.</p>
           <a class="btn" href="/registra/?rivendica=<?= rawurlencode($x['id']) ?>">Rivendica la scheda</a></section>

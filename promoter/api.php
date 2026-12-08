@@ -90,12 +90,27 @@ switch ($a) {
     foreach (cargar() as $x) {
       $testo = mb_strtolower(($x['n'] ?? '') . ' ' . ($x['sub'] ?? '') . ' ' . ($x['d'] ?? '') . ' ' . quartiere_nome($x['q'] ?? ''));
       foreach ($parole as $w) if (mb_strpos($testo, $w) === false) continue 2;
-      $r[] = ['n' => $x['n'], 'sub' => $x['sub'] ?? '', 'd' => $x['d'] ?? '', 'q' => quartiere_nome($x['q'] ?? ''), 'url' => url_att($x), 'img' => img_attivita($x),
+      $r[] = ['id' => $x['id'], 'n' => $x['n'], 'sub' => $x['sub'] ?? '', 'd' => $x['d'] ?? '', 'q' => quartiere_nome($x['q'] ?? ''), 'url' => url_att($x), 'img' => img_attivita($x),
         'v' => !empty($x['v']), 'dest' => !empty($x['dest']), 'tit' => !empty($x['own']), 'pos' => mb_stripos($x['n'], $q) === 0 ? 0 : 1];
       if (count($r) >= 200) break;
     }
     usort($r, fn($a, $b) => $a['pos'] <=> $b['pos'] ?: strcmp($a['n'], $b['n']));
     esci_json(['r' => array_slice($r, 0, 20)]);
+
+  case 'spazi': // disponibilità degli spazi «in evidenza» di una pagina (senza nomi dei clienti)
+    $q = (string)($_GET['q'] ?? ''); $z = (string)($_GET['z'] ?? ''); $cat = (string)($_GET['cat'] ?? '');
+    if (!is_luogo($q)) $q = ''; if (!isset(zone_banner()[$z])) $z = ''; if (!isset(CATEGORIE[$cat])) $cat = '';
+    if ($q) $z = '';
+    $occ = evidenza_occupati(banner_ctx($cat, $q, $z)); $oggi = date('Y-m-d');
+    $ora = array_values(array_filter($occ, fn($o) => !$o['dal'] || $o['dal'] <= $oggi));
+    $escl = (bool)array_filter($ora, fn($o) => $o['escl']);
+    $liberi = $escl ? 0 : max(0, EVID_MAX - count($ora));
+    $fine = array_filter(array_column($ora, 'al'));
+    $nome = ($cat ? CATEGORIE[$cat][0] : 'Tutte le attività') . ($q ? ' ' . prep_a(quartiere_nome($q)) : ($z ? ($z === 'napoli' ? ' a Napoli città' : ' ' . prep_zona(ZONE[$z][0])) : ($cat ? ' in tutta Napoli e provincia' : '')));
+    $url = $z === 'napoli' ? '' : ($q ? url_q($q, $cat ?: null) : ($z ? url_zona($z, $cat ?: null) : ($cat ? url_cat($cat) : '')));
+    esci_json(['nome' => $nome, 'url' => $url, 'max' => EVID_MAX, 'liberi' => $liberi, 'escl' => $escl,
+      'occ' => array_map(fn($o) => ['dal' => $o['dal'], 'al' => $o['al'], 'escl' => $o['escl'], 'ora' => !$o['dal'] || $o['dal'] <= $oggi], $occ),
+      'libero_dal' => !$liberi && $fine && count($fine) === count($ora) ? date('Y-m-d', strtotime(min($fine) . ' +1 day')) : '']);
 
   case 'rubrica': // tutte le attività con i contatti, in forma compatta (il tablet la salva per usarla offline)
     $o = [];

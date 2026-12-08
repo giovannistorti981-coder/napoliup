@@ -198,17 +198,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $b['al'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['al'] ?? '') ? $_POST['al'] : '';
         $b['cat'] = array_values(array_intersect((array)($_POST['bcat'] ?? []), array_keys(CATEGORIE)));
         $b['q'] = array_values(array_intersect((array)($_POST['bq'] ?? []), array_keys(luoghi_menu())));
+        $b['z'] = array_values(array_intersect((array)($_POST['bz'] ?? []), array_keys(zone_banner())));
+        $b['escl'] = !empty($_POST['escl']);
+        $b['testo'] = limpiar($_POST['testo'] ?? '', 110);
+        // attività collegata: id o link della scheda (es. https://napoliup.it/attivita/pizzeria-x/)
+        $att = trim((string)($_POST['att'] ?? ''));
+        if (preg_match('~/attivita/([a-z0-9-]+)~', $att, $mm)) $att = $mm[1];
+        $att = preg_replace('/[^a-z0-9-]/', '', $att);
+        if ($att && trova(cargar(), $att) === null) return 'Scheda non trovata: «' . $att . '». Incolla il link della scheda o il suo codice.';
+        $b['att'] = $att;
         $b['prezzo'] = limpiar($_POST['prezzo'] ?? '', 40);
         foreach (['img' => 'img', 'img_m' => 'img_m'] as $campo => $f) if (!empty($_FILES[$f]['tmp_name'])) {
           if ($r = subir_imagen($_FILES[$f], 'banner', 2400)) { borrar_archivo($b[$campo] ?? ''); $b[$campo] = $r; } else return 'Immagine non valida: usa JPG, PNG o WEBP fino a 8 MB.';
         }
-        if (!$b['img']) return 'Carica l\'immagine del banner.';
+        if (!empty($_POST['img_via']) && $b['att']) { borrar_archivo($b['img']); borrar_archivo($b['img_m'] ?? ''); $b['img'] = $b['img_m'] = ''; }
+        if (!$b['img'] && !$b['att']) return 'Carica l\'immagine del banner, oppure collega la scheda dell\'attività per crearlo in automatico.';
         if ($k !== null) $B[$k] = $b; else $B[] = $b;
-        return 'Banner salvato: ' . $b['titolo'];
+        $avv = '';
+        if ($b['pos'] === 'evidenza' && $b['on']) { // stessa pagina già piena?
+          $alt = array_filter($B, fn($o) => $o['id'] !== $b['id'] && !empty($o['on']) && ($o['pos'] ?? '') === 'evidenza' && (empty($o['al']) || $o['al'] >= date('Y-m-d'))
+            && (array)($o['cat'] ?? []) == $b['cat'] && (array)($o['q'] ?? []) == $b['q'] && (array)($o['z'] ?? []) == $b['z']);
+          if (count($alt) >= EVID_MAX) $avv = ' · Attenzione: su questa pagina ci sono già ' . count($alt) . ' banner in rotazione (massimo consigliato ' . EVID_MAX . ').';
+          elseif ($alt && ($b['escl'] || array_filter($alt, fn($o) => !empty($o['escl'])))) $avv = ' · Attenzione: c\'è un banner in esclusiva sulla stessa pagina, si vedrà solo quello.';
+        }
+        return 'Banner salvato: ' . $b['titolo'] . $avv;
       }
       return '';
     });
   }
+  // -- listino pubblicità (riservato)
+  elseif ($a === 'l_salva') {
+    $righe = [];
+    foreach ((array)($_POST['ln'] ?? []) as $i => $n) {
+      $n = limpiar($n, 80); if ($n === '') continue;
+      $pr = fn($k) => limpiar($_POST[$k][$i] ?? '', 12);
+      $righe[] = ['nome' => $n, 'desc' => limpiar($_POST['ld'][$i] ?? '', 200), 'm1' => $pr('l1'), 'm3' => $pr('l3'), 'm12' => $pr('l12')];
+    }
+    json_scrivi(LISTINO_FILE, ['righe' => $righe ?: LISTINO_BASE['righe'], 'note' => limpiar($_POST['lnote'] ?? '', 2000), 'agg' => date('c')]);
+    $msg = 'Listino salvato: le promoter lo vedono subito nell\'app.';
+  }
+  elseif ($a === 'l_base') { @unlink(LISTINO_FILE); $msg = 'Listino riportato ai prezzi proposti.'; }
   // -- App Promoter
   elseif (str_starts_with($a, 'p_')) {
     $pid = preg_replace('/[^a-f0-9]/', '', $_POST['pid'] ?? '');
@@ -283,6 +312,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   elseif ($a === 'imp') {
     $imp = [];
     foreach (['prezzo_vetrina' => 40, 'email_contatto' => 120, 'email_notifiche' => 120, 'whatsapp_vendite' => 40, 'social_ig' => 200, 'social_fb' => 200, 'social_tt' => 200, 'ga_id' => 30] as $k => $m) $imp[$k] = limpiar($_POST[$k] ?? '', $m);
+    $imp['evidenza_libero'] = empty($_POST['evidenza_libero']) ? '0' : '1';
     json_scrivi(PRIV . '/impostazioni.json', $imp);
     $n1 = (string)($_POST['pw1'] ?? '');
     if ($n1 !== '') {
@@ -346,15 +376,19 @@ adm_testa('Pannello');
 </section>
 
 <?php elseif ($tab === 'banner'):
-  $ed = null; if (!empty($_GET['b'])) foreach ($B as $b) if ($b['id'] === $_GET['b']) $ed = $b; ?>
+  $ed = null; if (!empty($_GET['b'])) foreach ($B as $b) if ($b['id'] === $_GET['b']) $ed = $b;
+  $nuovaAtt = !$ed && !empty($_GET['att']) && ($i = trova($d, (string)$_GET['att'])) !== null ? $d[$i] : null; // da «⭐ Banner» nella scheda Attività
+  if ($nuovaAtt) $ed0 = ['titolo' => $nuovaAtt['n'] . ' – in evidenza', 'cliente' => $nuovaAtt['n'], 'att' => $nuovaAtt['id'], 'pos' => 'evidenza', 'q' => [$nuovaAtt['q'] ?? ''], 'dal' => date('Y-m-d'), 'al' => date('Y-m-d', strtotime('+1 month -1 day'))];
+  $f = $ed ?? ($ed0 ?? []); $LI = listino_banner(); ?>
 <section><h2>Banner ospitati</h2>
-<p class="muted">Carica i banner dei clienti, scegli dove mostrarli e per quanto tempo. Se più banner condividono la stessa posizione, ruotano a ogni visita. Visualizzazioni e clic sono contati in automatico.</p>
+<p class="muted">Carica i banner dei clienti, scegli dove mostrarli e per quanto tempo. Se più banner condividono la stessa posizione, ruotano a ogni visita. Visualizzazioni e clic sono contati in automatico.<br>
+<b>In evidenza</b> = in cima alla pagina di un comune, quartiere, zona o categoria (quello che vendono le promoter). Basta collegare la scheda dell'attività: il banner si crea da solo con foto, nome e frase. Per partire da un'attività usa «⭐ Banner» nella scheda <a href="?tab=attivita">Attività</a>.</p>
 <div class="tbl"><table><tr><th>Banner</th><th>Posizione</th><th>Periodo</th><th>Risultati</th><th></th></tr>
 <?php if (!$B) echo '<tr><td colspan="5" class="muted">Nessun banner caricato.</td></tr>';
 foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c'] ?? 0; $oggi = date('Y-m-d');
   $stato = empty($b['on']) ? 'sospeso' : ((!empty($b['al']) && $b['al'] < $oggi) ? 'scaduto' : ((!empty($b['dal']) && $b['dal'] > $oggi) ? 'programmato' : 'attivo')); ?>
-<tr><td><img class="b-thumb" src="<?= h($b['img']) ?>" alt=""><b><?= h($b['titolo']) ?></b><br><small><?= h($b['cliente']) ?><?= $b['prezzo'] ? ' · ' . h($b['prezzo']) : '' ?></small><br><small><?= h($b['url']) ?></small></td>
-<td><?= h(POS_BANNER[$b['pos']][0]) ?><?= $b['cat'] ? '<br><small>Categorie: ' . h(implode(', ', array_map(fn($k) => CATEGORIE[$k][0], $b['cat']))) . '</small>' : '' ?><?= $b['q'] ? '<br><small>Quartieri: ' . h(implode(', ', array_map('quartiere_nome', $b['q']))) . '</small>' : '' ?></td>
+<tr><td><?php $ba = banner_att($b); echo $b['img'] ? '<img class="b-thumb" src="' . h($b['img']) . '" alt="">' : ($ba && img_attivita($ba) ? '<img class="b-thumb" src="' . h(img_attivita($ba)) . '" alt="">' : ''); ?><b><?= h($b['titolo']) ?></b><?= $ba ? '<br><small>⭐ dalla scheda: <a href="' . h(url_att($ba)) . '" target="_blank">' . h($ba['n']) . '</a></small>' : '' ?><br><small><?= h($b['cliente']) ?><?= $b['prezzo'] ? ' · ' . h($b['prezzo']) : '' ?></small><br><small><?= h($b['url']) ?></small></td>
+<td><?= h(POS_BANNER[$b['pos']][0]) ?><?= $b['cat'] ? '<br><small>Categorie: ' . h(implode(', ', array_map(fn($k) => CATEGORIE[$k][0], $b['cat']))) . '</small>' : '' ?><?= $b['q'] ? '<br><small>Quartieri e comuni: ' . h(implode(', ', array_map('quartiere_nome', $b['q']))) . '</small>' : '' ?><?= !empty($b['z']) ? '<br><small>Zone: ' . h(implode(', ', array_map(fn($k) => zone_banner()[$k][0], $b['z']))) . '</small>' : '' ?><?= !empty($b['escl']) ? '<br><span class="pill">esclusiva</span>' : '' ?></td>
 <td><span class="pill <?= $stato === 'attivo' ? 'pill-ok' : '' ?>"><?= $stato ?></span><br><small><?= $b['dal'] ? date('d/m/Y', strtotime($b['dal'])) : 'da subito' ?> → <?= $b['al'] ? date('d/m/Y', strtotime($b['al'])) : 'senza scadenza' ?></small></td>
 <td><?= num($imp) ?> visualizzazioni<br><?= num($cl) ?> clic · CTR <?= $imp ? number_format($cl / $imp * 100, 2, ',', '') : '0' ?>%</td>
 <td><a class="b" href="?tab=banner&amp;b=<?= h($b['id']) ?>#form-b">Modifica</a>
@@ -364,15 +398,33 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
 
 <h3 id="form-b"><?= $ed ? 'Modifica banner' : 'Nuovo banner' ?></h3>
 <form class="form box" method="post" enctype="multipart/form-data"><?= $hid('b_salva', $ed ? '<input type="hidden" name="bid" value="' . h($ed['id']) . '">' : '') ?>
-  <div class="row"><label>Titolo interno *<input name="titolo" required maxlength="100" value="<?= h($ed['titolo'] ?? '') ?>" placeholder="Pizzeria Da Mario – dicembre"></label><label>Cliente<input name="cliente" maxlength="100" value="<?= h($ed['cliente'] ?? '') ?>"></label><label>Prezzo pattuito (nota interna)<input name="prezzo" maxlength="40" value="<?= h($ed['prezzo'] ?? '') ?>"></label></div>
-  <div class="row"><label>Link di destinazione<input name="url" maxlength="300" value="<?= h($ed['url'] ?? '') ?>" placeholder="https://"></label><label>Testo alternativo (accessibilità)<input name="alt" maxlength="150" value="<?= h($ed['alt'] ?? '') ?>"></label></div>
-  <div class="row"><label>Posizione<select name="pos"><?php foreach (POS_BANNER as $k => $p) echo '<option value="' . $k . '"' . (($ed['pos'] ?? '') === $k ? ' selected' : '') . '>' . h($p[0]) . ' – ' . h($p[1]) . '</option>'; ?></select></label>
-    <label>Dal<input type="date" name="dal" value="<?= h($ed['dal'] ?? '') ?>"></label><label>Al<input type="date" name="al" value="<?= h($ed['al'] ?? '') ?>"></label></div>
-  <div class="row"><label>Solo in queste categorie (facoltativo, Ctrl per più scelte)<select name="bcat[]" multiple size="5"><?= opts(CATEGORIE, $ed['cat'] ?? [], true) ?></select></label>
-    <label>Solo in questi quartieri o comuni (facoltativo)<select name="bq[]" multiple size="5"><?= opts(luoghi_menu(), $ed['q'] ?? [], true) ?></select></label></div>
-  <div class="row"><label>Immagine desktop <?= $ed ? '(lascia vuoto per non cambiarla)' : '*' ?><input type="file" name="img" accept="image/*" <?= $ed ? '' : 'required' ?>></label><label>Immagine mobile (facoltativa, verticale o quadrata)<input type="file" name="img_m" accept="image/*"></label></div>
-  <div class="row2"><button class="btn">Salva banner</button><?php if ($ed): ?><a class="btn-ghost" href="?tab=banner">Annulla</a><?php endif; ?></div>
+  <div class="row"><label>Titolo interno *<input name="titolo" required maxlength="100" value="<?= h($f['titolo'] ?? '') ?>" placeholder="Pizzeria Da Mario – dicembre"></label><label>Cliente<input name="cliente" maxlength="100" value="<?= h($f['cliente'] ?? '') ?>"></label><label>Prezzo pattuito (nota interna)<input name="prezzo" maxlength="40" value="<?= h($f['prezzo'] ?? '') ?>" placeholder="es. 75 € / 3 mesi"></label></div>
+  <div class="row"><label>Posizione<select name="pos"><?php foreach (POS_BANNER as $k => $p) echo '<option value="' . $k . '"' . (($f['pos'] ?? '') === $k ? ' selected' : '') . '>' . h($p[0]) . ' – ' . h($p[1]) . '</option>'; ?></select></label>
+    <label>Dal<input type="date" name="dal" value="<?= h($f['dal'] ?? '') ?>"></label><label>Al<input type="date" name="al" value="<?= h($f['al'] ?? '') ?>"></label></div>
+  <div class="row"><label>Scheda dell'attività (link o codice): crea il banner in automatico<input name="att" maxlength="200" value="<?= h($f['att'] ?? '') ?>" placeholder="https://napoliup.it/attivita/…"></label><label>Frase del banner (facoltativa)<input name="testo" maxlength="110" value="<?= h($f['testo'] ?? '') ?>" placeholder="Pizza fritta e a portafoglio · aperti fino all'1"></label></div>
+  <p class="muted small">Dove compare: lascia tutto vuoto per tutte le pagine. Comune o quartiere = la sua pagina e quelle per categoria; zona = la pagina della zona e di tutti i suoi comuni; categoria = solo le pagine di quella categoria. Si possono combinare (es. Pizzerie + Acerra). Ctrl per più scelte.</p>
+  <div class="row"><label>Comuni o quartieri<select name="bq[]" multiple size="6"><?= opts(luoghi_menu(), $f['q'] ?? [], true) ?></select></label>
+    <label>Zone<select name="bz[]" multiple size="6"><?= opts(zone_banner(), $f['z'] ?? [], true) ?></select></label>
+    <label>Categorie<select name="bcat[]" multiple size="6"><?= opts(CATEGORIE, $f['cat'] ?? [], true) ?></select></label></div>
+  <div class="row"><label class="inl"><input type="checkbox" name="escl" value="1"<?= !empty($f['escl']) ? ' checked' : '' ?>> Esclusiva: unico banner su queste pagine (niente rotazione)</label></div>
+  <div class="row"><label>Link di destinazione (vuoto = la scheda dell'attività)<input name="url" maxlength="300" value="<?= h($f['url'] ?? '') ?>" placeholder="https://"></label><label>Testo alternativo (accessibilità)<input name="alt" maxlength="150" value="<?= h($f['alt'] ?? '') ?>"></label></div>
+  <div class="row"><label>Immagine desktop <?= $ed && !empty($ed['img']) ? '(lascia vuoto per non cambiarla)' : '(non serve se colleghi la scheda)' ?><input type="file" name="img" accept="image/*"></label><label>Immagine mobile (facoltativa, verticale o quadrata)<input type="file" name="img_m" accept="image/*"></label></div>
+  <?php if ($ed && !empty($ed['img']) && !empty($ed['att'])): ?><div class="row"><label class="inl"><input type="checkbox" name="img_via" value="1"> Togli l'immagine e usa il banner creato dalla scheda</label></div><?php endif; ?>
+  <div class="row2"><button class="btn">Salva banner</button><?php if ($ed || $nuovaAtt): ?><a class="btn-ghost" href="?tab=banner">Annulla</a><?php endif; ?></div>
 </form>
+
+<h3 id="listino">Listino pubblicità <span class="pill">riservato</span></h3>
+<p class="muted">Non compare sul sito: lo vedono solo le promoter nell'App, alla voce «Pubblicità». Prezzi in euro, lascia vuoto un periodo che non vendi.<?= !empty($LI['agg']) ? ' Ultima modifica: ' . h(date('d/m/Y H:i', strtotime($LI['agg']))) . '.' : ' Sono i prezzi proposti: cambiali come vuoi.' ?></p>
+<form class="form box" method="post"><?= $hid('l_salva', '<input type="hidden" name="ancla" value="listino">') ?>
+<div class="tbl"><table class="lst"><tr><th>Spazio</th><th>Descrizione</th><th>1 mese</th><th>3 mesi</th><th>12 mesi</th></tr>
+<?php foreach (array_merge($LI['righe'], [[], []]) as $r): ?>
+<tr><td><input name="ln[]" maxlength="80" value="<?= h($r['nome'] ?? '') ?>" placeholder="Nuova voce"></td><td><input name="ld[]" maxlength="200" value="<?= h($r['desc'] ?? '') ?>"></td>
+<td><input name="l1[]" maxlength="12" size="5" value="<?= h($r['m1'] ?? '') ?>"></td><td><input name="l3[]" maxlength="12" size="5" value="<?= h($r['m3'] ?? '') ?>"></td><td><input name="l12[]" maxlength="12" size="5" value="<?= h($r['m12'] ?? '') ?>"></td></tr>
+<?php endforeach; ?></table></div>
+<label>Condizioni e note per le promoter (una per riga)<textarea name="lnote" rows="6"><?= h($LI['note'] ?? '') ?></textarea></label>
+<label class="inl"><input type="checkbox" disabled<?= cfg('evidenza_libero', '1') ? ' checked' : '' ?>> Sul sito, gli spazi «in evidenza» liberi mostrano una riga discreta «Spazio in evidenza disponibile» (senza prezzi). Si cambia in <a href="?tab=imp">Impostazioni</a>.</label>
+<div class="row2"><button class="btn">Salva listino</button></div></form>
+<form method="post" class="row2 mt" onsubmit="return confirm('Riportare il listino ai prezzi proposti?')"><?= $hid('l_base', '<input type="hidden" name="ancla" value="listino">') ?><button class="btn-ghost btn-sm">Ripristina i prezzi proposti</button></form>
 </section>
 
 <?php elseif ($tab === 'attivita'):
@@ -389,7 +441,7 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
 <?php if ($senzaGeo): ?><form method="post" class="row2 box"><?= $hid('geo') ?><span><?= $senzaGeo ?> attività non sono ancora sulla mappa.</span><button class="ok">📍 Posiziona sulla mappa (circa 15 per volta)</button></form><?php endif; ?>
 <div class="tbl"><table><tr><th>Attività</th><th>Quartiere</th><th>Stato</th></tr>
 <?php foreach ($vis as $x): $rid = 'r-' . $x['id']; ?>
-<tr id="<?= h($rid) ?>"><td><b><?= h($x['n']) ?></b> <small class="muted"><?= h($x['sub'] ?? '') ?></small><br><small><?= h($x['d'] ?? '') ?><?= !empty($x['own']) ? ' · 👤 con titolare' : '' ?><?= !empty($x['osm']) ? ' · OSM' : '' ?></small> · <a href="<?= h(url_att($x)) ?>" target="_blank">apri ↗</a>
+<tr id="<?= h($rid) ?>"><td><b><?= h($x['n']) ?></b> <small class="muted"><?= h($x['sub'] ?? '') ?></small><br><small><?= h($x['d'] ?? '') ?><?= !empty($x['own']) ? ' · 👤 con titolare' : '' ?><?= !empty($x['osm']) ? ' · OSM' : '' ?></small> · <a href="<?= h(url_att($x)) ?>" target="_blank">apri ↗</a> · <a href="?tab=banner&amp;att=<?= h($x['id']) ?>#form-b" title="Crea un banner in evidenza per questa attività">⭐ Banner</a>
 <details><summary>modifica</summary><form method="post" class="ed" enctype="multipart/form-data"><?= $hid('modifica', '<input type="hidden" name="id" value="' . h($x['id']) . '"><input type="hidden" name="ancla" value="' . h($rid) . '"><input type="hidden" name="ret_s" value="' . h($s) . '"><input type="hidden" name="ret_p" value="' . $pg . '">') ?>
 <label>Nome<input name="n" value="<?= h($x['n']) ?>"></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, $x['cat']) ?></select></label><label>Tipo<input name="sub" value="<?= h($x['sub'] ?? '') ?>"></label><label>Quartiere / comune<select name="q"><?= opts(luoghi_menu(), $x['q'] ?? '') ?></select></label>
 <label>Indirizzo<input name="d" value="<?= h($x['d'] ?? '') ?>"></label><label>CAP<input name="cap" value="<?= h($x['cap'] ?? '') ?>"></label><label>Telefono<input name="tel" value="<?= h($x['tel'] ?? '') ?>"></label><label>WhatsApp<input name="wa" value="<?= h($x['wa'] ?? '') ?>"></label>
@@ -579,6 +631,7 @@ document.getElementById('osmGo').addEventListener('click', async function () {
   <h3>Piani e contatti commerciali</h3>
   <div class="row"><label>Prezzo In Vetrina (come appare sul sito)<input name="prezzo_vetrina" value="<?= h($I['prezzo_vetrina'] ?? '99 € / anno') ?>"></label><label>WhatsApp per le richieste di Vetrina e banner<input name="whatsapp_vendite" value="<?= h($I['whatsapp_vendite'] ?? '') ?>" placeholder="+39 3…"></label></div>
   <div class="row"><label>Email pubblica di contatto<input name="email_contatto" value="<?= h($I['email_contatto'] ?? '') ?>"></label><label>Email dove ricevere le nuove registrazioni<input name="email_notifiche" value="<?= h($I['email_notifiche'] ?? '') ?>"></label></div>
+  <label class="inl"><input type="checkbox" name="evidenza_libero" value="1"<?= cfg('evidenza_libero', '1') ? ' checked' : '' ?>> Mostra «Spazio in evidenza disponibile» in cima alle pagine di comuni, zone e categorie senza banner (riga discreta, senza prezzi)</label>
   <h3>Profili social di NapoliUp (appaiono nel footer)</h3>
   <div class="row row3"><label>Instagram<input name="social_ig" value="<?= h($I['social_ig'] ?? '') ?>" placeholder="https://instagram.com/napoliup"></label><label>Facebook<input name="social_fb" value="<?= h($I['social_fb'] ?? '') ?>" placeholder="https://facebook.com/napoliup"></label><label>TikTok<input name="social_tt" value="<?= h($I['social_tt'] ?? '') ?>" placeholder="https://tiktok.com/@napoliup"></label></div>
   <h3>Statistiche</h3>
