@@ -50,15 +50,14 @@ function osm_tipo(array $t) {
   return null;
 }
 
-function osm_query(string $area): string {
-  return '[out:json][timeout:160];' . $area . '('
-    . 'nwr(area.a)["name"]["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|food_court|nightclub|biergarten|pharmacy|doctors|dentist|clinic|hospital|veterinary|theatre|cinema|arts_centre|library|marketplace|car_wash|driving_school)$"];'
-    . 'nwr(area.a)["name"]["shop"]["shop"!~"^(vacant|no|disused)$"];'
-    . 'nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|hostel|apartment|motel|museum|gallery)$"];'
-    . 'nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|swimming_pool|dance|spa)$"];'
-    . 'nwr(area.a)["name"]["office"~"^(estate_agent|lawyer|accountant|insurance|architect)$"];'
-    . 'nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["healthcare"];'
-    . ');out center tags;';
+// Gruppi di tipi: per i comuni grandi si scaricano uno alla volta, così il server OpenStreetMap risponde in tempo.
+const OSM_PARTI = [
+  'nwr(area.a)["name"]["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|food_court|nightclub|biergarten|pharmacy|doctors|dentist|clinic|hospital|veterinary|theatre|cinema|arts_centre|library|marketplace|car_wash|driving_school)$"];',
+  'nwr(area.a)["name"]["shop"]["shop"!~"^(vacant|no|disused)$"];',
+  'nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|hostel|apartment|motel|museum|gallery)$"];nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|swimming_pool|dance|spa)$"];nwr(area.a)["name"]["office"~"^(estate_agent|lawyer|accountant|insurance|architect)$"];nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["healthcare"];',
+];
+function osm_query(string $area, ?int $parte = null): string {
+  return '[out:json][timeout:160];' . $area . '(' . ($parte === null ? implode('', OSM_PARTI) : OSM_PARTI[$parte]) . ');out center tags;';
 }
 /** Passo N: importa le attività di un quartiere. Restituisce [nuove, aggiornate]. */
 function osm_importa_quartiere(array $Q): array {
@@ -80,25 +79,39 @@ function osm_comuni(bool $forza = false): array {
   if ($l) json_scrivi(OSM_CFILE, $l);
   return $l;
 }
-/** Importa le attività di un comune della provincia. Restituisce [nuove, aggiornate, elementi]. */
+/** Importa UNA parte (gruppo di tipi) di un comune della provincia e salva subito ciò che arriva.
+ *  Restituisce [nuove, aggiornate, elementi, finito]. Dopo l'ultima parte il comune risulta importato. */
 function osm_importa_comune(string $slug): array {
   if (!isset(COMUNI[$slug])) throw new RuntimeException('Comune sconosciuto: ' . $slug);
   $ids = osm_comuni(); if (!isset($ids[$slug])) $ids = osm_comuni(true);
   $area = isset($ids[$slug]) ? 'area(id:' . (3600000000 + (int)$ids[$slug]['id']) . ')->.a;'
     : 'area["boundary"="administrative"]["admin_level"="6"]["name"~"Napoli"]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"]["name"="' . addslashes(COMUNI[$slug][0]) . '"];map_to_area->.a;';
-  con_blocco(OSM_CSTATO, function (&$st) use ($slug) { $st[$slug]['prova'] = time(); });
-  $el = overpass(osm_query($area));
+  $st = json_leggi(OSM_CSTATO)[$slug] ?? [];
+  $parte = (int)($st['p'] ?? 0); if ($parte >= count(OSM_PARTI)) $parte = 0;
+  con_blocco(OSM_CSTATO, function (&$s) use ($slug) { $s[$slug]['prova'] = time(); });
+  $el = overpass(osm_query($area, $parte));
   $r = osm_unisci($el, $slug);
-  con_blocco(OSM_CSTATO, function (&$st) use ($slug, $r) { $st[$slug] = ['data' => date('c'), 'el' => $r[2], 'nuove' => $r[0], 'prova' => time()]; });
-  return $r;
+  $fine = $parte + 1 >= count(OSM_PARTI);
+  con_blocco(OSM_CSTATO, function (&$s) use ($slug, $r, $parte, $fine) {
+    $x = $s[$slug] ?? [];
+    $acc = $parte === 0 ? [0, 0] : ($x['acc'] ?? [0, 0]);
+    $acc = [$acc[0] + $r[0], $acc[1] + $r[2]];
+    $x['ok'] = time();
+    if ($fine) { $x['data'] = date('c'); $x['nuove'] = $acc[0]; $x['el'] = $acc[1]; unset($x['p'], $x['acc']); }
+    else { $x['p'] = $parte + 1; $x['acc'] = $acc; }
+    $s[$slug] = $x;
+  });
+  return [$r[0], $r[1], $r[2], $fine];
 }
-/** Il prossimo comune da importare: prima quelli attivi mai importati, poi (se $aggiorna) quello aggiornato da più tempo, oltre 7 giorni. */
+/** Il prossimo comune da importare: prima quelli a metà o mai importati, poi (se $aggiorna) quello aggiornato da più tempo, oltre 7 giorni.
+ *  Un comune la cui ultima richiesta è fallita viene ripreso dopo 20 minuti. */
 function osm_comune_da_fare(bool $aggiorna): ?string {
   $st = json_leggi(OSM_CSTATO); $best = null; $bt = time() - 7 * 86400;
   foreach (comuni_attivi() as $c) {
-    if (!empty($st[$c]['prova']) && $st[$c]['prova'] > time() - 3600 && (empty($st[$c]['data']) || strtotime($st[$c]['data']) < $st[$c]['prova'])) continue; // fallito da poco: riprova tra un'ora
-    if (empty($st[$c]['data']) || empty($st[$c]['el'])) return $c;
-    $t = strtotime($st[$c]['data']); if ($aggiorna && $t < $bt) { $bt = $t; $best = $c; }
+    $x = $st[$c] ?? [];
+    if (!empty($x['prova']) && $x['prova'] > ($x['ok'] ?? 0) && $x['prova'] > time() - 1200) continue;
+    if (isset($x['p']) || empty($x['data']) || empty($x['el'])) return $c;
+    $t = strtotime($x['data']); if ($aggiorna && $t < $bt) { $bt = $t; $best = $c; }
   }
   return $best;
 }

@@ -304,7 +304,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $c = $_POST['c'] ?? '';
     if (is_comune($c)) {
       @set_time_limit(300); ignore_user_abort(true);
-      try { [$nn, $aa, $ee] = osm_importa_comune($c); $msg = COMUNI[$c][0] . ": $nn nuove, $aa aggiornate ($ee elementi da OpenStreetMap)."; }
+      try { $nn = $aa = $ee = 0; do { [$n1, $a1, $e1, $fine] = osm_importa_comune($c); $nn += $n1; $aa += $a1; $ee += $e1; } while (!$fine); $msg = COMUNI[$c][0] . ": $nn nuove, $aa aggiornate ($ee elementi da OpenStreetMap)."; }
       catch (Throwable $ex) { $msg = COMUNI[$c][0] . ': ' . $ex->getMessage(); }
     }
   }
