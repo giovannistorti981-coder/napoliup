@@ -54,10 +54,38 @@
       if (!j.r.length) { fR.innerHTML = '<p class="muted">Nessuna attività trovata con «' + esc(q) + '». Se non c\'è, il titolare può aggiungerla gratis da napoliup.it/registra.</p>'; return; }
       fR.innerHTML = j.r.map(function (x) {
         var st = x.dest ? '<em class="st st-v">In Vetrina</em>' : x.tit ? '<em class="st st-t">Rivendicata</em>' : '<em class="st">Da rivendicare</em>';
-        return '<button type="button" class="res" data-open="' + esc(x.url) + '" data-title="' + esc(x.n) + '">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '<span class="res-ph">' + esc(x.n.charAt(0)) + '</span>') +
-          '<span><b>' + esc(x.n) + '</b><small>' + esc([x.sub, x.d, x.q].filter(Boolean).join(' · ')) + '</small></span>' + st + '</button>';
+        return '<div class="res-w"><button type="button" class="res" data-open="' + esc(x.url) + '" data-title="' + esc(x.n) + '">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '<span class="res-ph">' + esc(x.n.charAt(0)) + '</span>') +
+          '<span><b>' + esc(x.n) + '</b><small>' + esc([x.sub, x.d, x.q].filter(Boolean).join(' · ')) + '</small></span>' + st + '</button>' +
+          '<button type="button" class="res-ev" data-open="demo-evidenza.php?id=' + encodeURIComponent(x.id) + '" data-title="' + esc(x.n) + ' · in evidenza ' + esc(x.q ? 'su ' + x.q : '') + '" title="Mostra l\'attività in evidenza in cima alla pagina del suo comune">⭐ In evidenza</button></div>';
       }).join('');
     }).catch(function (e) { fR.innerHTML = '<p class="muted">' + esc(navigator.onLine ? e.message : 'Sei offline: la ricerca funziona solo con la connessione.') + '</p>'; });
+  }
+
+  // ---------------------------------------------------------------- pubblicità: anteprima e disponibilità degli spazi «in evidenza»
+  var evF = $('[data-ev-f]'), evR = $('[data-ev-r]');
+  function evPar() {
+    var d = evF.dove.value.split(':'), o = {};
+    if (d[0] === 'q' || d[0] === 'z') o[d[0]] = d[1];
+    if (evF.cat.value) o.cat = evF.cat.value;
+    return o;
+  }
+  function dataIt(s) { return s ? s.split('-').reverse().join('/') : ''; }
+  if (evF) {
+    $('[data-ev-demo]').addEventListener('click', function () {
+      var o = evPar(), b = document.createElement('button');
+      b.dataset.open = 'demo-evidenza.php?' + new URLSearchParams(o); b.dataset.title = 'Spazio in evidenza · anteprima'; b.hidden = true;
+      document.body.appendChild(b); b.click(); b.remove();
+    });
+    $('[data-ev-disp]').addEventListener('click', function () {
+      evR.innerHTML = '<p class="muted">Controllo…</p>';
+      api('spazi', evPar()).then(function (j) {
+        var occ = j.occ.map(function (o) { return '<li>' + (o.ora ? 'Occupato' : 'Prenotato') + (o.dal && !o.ora ? ' dal ' + dataIt(o.dal) : '') + (o.al ? ' fino al ' + dataIt(o.al) : ', senza scadenza') + (o.escl ? ' · <b>esclusiva</b>' : '') + '</li>'; }).join('');
+        evR.innerHTML = '<div class="ev-box ' + (j.liberi ? 'ok' : 'no') + '"><b>' + esc(j.nome) + '</b>' +
+          '<p class="ev-n">' + (j.liberi ? '✅ ' + j.liberi + ' ' + (j.liberi === 1 ? 'spazio libero' : 'spazi liberi') + ' su ' + j.max : '⛔ Nessuno spazio libero' + (j.escl ? ' (c\'è un banner in esclusiva)' : '') + (j.libero_dal ? ': si libera dal ' + dataIt(j.libero_dal) : '')) + '</p>' +
+          (occ ? '<ul>' + occ + '</ul>' : '<p class="muted small">Nessun inserzionista su questa pagina: il cliente può prenderla anche in esclusiva.</p>') +
+          (j.url ? '<p class="small"><a href="' + esc(j.url) + '" target="_blank" rel="noopener">Apri la pagina sul sito ↗</a></p>' : '') + '</div>';
+      }).catch(function (e) { evR.innerHTML = '<p class="muted">' + esc(navigator.onLine ? e.message : 'Sei offline: la disponibilità si controlla solo con la connessione.') + '</p>'; });
+    });
   }
 
   // ---------------------------------------------------------------- visore a schermo intero (demo e schede)
@@ -67,7 +95,7 @@
     if (b) {
       e.preventDefault();
       if (!/(?:^|; )nup_ck=/.test(document.cookie)) document.cookie = 'nup_ck=0; Max-Age=15724800; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); // niente banner cookie durante la demo (solo cookie tecnici)
-      VF.src = b.dataset.open; $('[data-viewer-t]').textContent = b.dataset.title || ''; $('[data-viewer-ext]').href = b.dataset.open.replace(/^demo\.php/, '/vetrina-demo.php');
+      VF.src = b.dataset.open; $('[data-viewer-t]').textContent = b.dataset.title || ''; $('[data-viewer-ext]').href = b.dataset.open.replace(/^demo\.php/, '/vetrina-demo.php').replace(/^demo-evidenza\.php/, '/promoter/demo-evidenza.php');
       V.hidden = false; document.body.classList.add('lock');
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
     }

@@ -98,6 +98,7 @@ cabecera($titolo . ($pag > 1 ? ' – pagina ' . $pag : ''), $desc, $canon . ($pa
   </div>
 </section>
 
+<?php $bctx = banner_ctx($cat, $q, $z); if (!$cerca) echo banner_slot('evidenza', $bctx + ['libero' => $pag === 1 && !$sub && !$soloV ? ($C ? mb_strtolower($C[0]) . ' ' : '') . ($L ? prep_a($L['nome']) : ($Z ? prep_zona($Z[0]) : 'a Napoli e provincia')) : '']); ?>
 <div class="wrap elenco">
   <div class="filters">
     <?php if ($subs && count($subs) > 1): ?>
@@ -126,7 +127,7 @@ cabecera($titolo . ($pag > 1 ? ' – pagina ' . $pag : ''), $desc, $canon . ($pa
     <?php endif; ?>
   <?php else: ?>
     <div class="grid">
-      <?php foreach ($vis as $i => $x) { echo tarjeta($x, !$L); if ($i === 7) echo banner_slot('elenco', ['cat' => $cat, 'q' => $q]); } ?>
+      <?php foreach ($vis as $i => $x) { echo tarjeta($x, !$L); if ($i === 7) echo banner_slot('elenco', $bctx); } ?>
     </div>
     <?= paginazione($tot, $pag, $baseUrl) ?>
   <?php endif; ?>

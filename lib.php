@@ -8,7 +8,7 @@ const TIT_FILE = PRIV . '/titolari.json';
 const BAN_FILE = PRIV . '/banner.json';
 const STAT_FILE = PRIV . '/statistiche.json';
 const PER_PAGINA = 24;
-const VER = '3';
+const VER = '4';
 
 set_exception_handler(function ($e) {
   error_log('NapoliUp: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -464,43 +464,111 @@ function conta(string $id, string $tipo = 'v') {
 
 // ---------------------------------------------------------------- Banner ospitati (pubblicità diretta)
 const POS_BANNER = [
+  'evidenza' => ['In evidenza – in cima alla pagina', 'Comune, quartiere, zona o categoria · 1200×250, oppure creato dalla scheda'],
   'home' => ['Home – sotto la ricerca', '1200×250 (desktop) · si adatta su mobile'],
   'elenco' => ['Elenchi (categorie, quartieri, ricerca)', '1200×200 · tra le schede'],
   'scheda' => ['Scheda attività – colonna', '600×500 · accanto ai contatti'],
   'footer' => ['Tutte le pagine – sopra il footer', '1200×150'],
 ];
+const EVID_MAX = 3; // inserzionisti al massimo a rotazione sulla stessa pagina «in evidenza»
+/** Zone selezionabili per i banner: le zone della provincia più Napoli città (tutti i quartieri). */
+function zone_banner(): array { return ['napoli' => ['Napoli città (tutti i quartieri)']] + ZONE; }
+/** Il banner va mostrato in questo contesto? $ctx: cat, q (quartiere o comune), z (zona del luogo o della pagina). */
+function banner_tocca(array $b, array $ctx): bool {
+  if (!empty($b['cat']) && !in_array($ctx['cat'] ?? '', (array)$b['cat'], true)) return false;
+  if (!empty($b['q']) && !in_array($ctx['q'] ?? '', (array)$b['q'], true)) return false;
+  if (!empty($b['z']) && !in_array($ctx['z'] ?? '', (array)$b['z'], true)) return false;
+  return true;
+}
 function banner_attivi(string $pos, array $ctx = []) {
   $oggi = date('Y-m-d'); $o = [];
   foreach (json_leggi(BAN_FILE) as $b) {
-    if (empty($b['on']) || ($b['pos'] ?? '') !== $pos || empty($b['img'])) continue;
+    if (empty($b['on']) || ($b['pos'] ?? '') !== $pos || (empty($b['img']) && empty($b['att']))) continue;
     if (!empty($b['dal']) && $b['dal'] > $oggi) continue;
     if (!empty($b['al']) && $b['al'] < $oggi) continue;
-    if (!empty($b['cat']) && !in_array($ctx['cat'] ?? '', (array)$b['cat'], true)) continue;
-    if (!empty($b['q']) && !in_array($ctx['q'] ?? '', (array)$b['q'], true)) continue;
+    if (!banner_tocca($b, $ctx)) continue;
     $o[] = $b;
   }
-  return $o;
+  $esc = array_values(array_filter($o, fn($b) => !empty($b['escl'])));
+  return $esc ?: $o; // un banner in esclusiva toglie la rotazione
 }
+/** Contesto banner di una pagina elenco: la zona si ricava dal luogo, così un banner di zona compare anche nei suoi comuni. */
+function banner_ctx(string $cat, string $q, string $z): array { return ['cat' => $cat, 'q' => $q, 'z' => $z ?: ($q ? zona_di($q) : '')]; }
 function banner_slot(string $pos, array $ctx = []): string {
+  if (defined('DEMO_EVID') && $pos === 'evidenza') return !empty(DEMO_EVID['x']) ? banner_auto(DEMO_EVID, true) : banner_esempio('evidenza'); // anteprima per l'App Promoter (promoter/demo-evidenza.php)
   if (defined('DEMO_BAN')) return banner_esempio($pos); // anteprima per l'App Promoter (promoter/demo-home.php)
   $l = banner_attivi($pos, $ctx);
-  if (!$l) return '';
+  if (!$l) return $pos === 'evidenza' && !empty($ctx['libero']) && cfg('evidenza_libero', '1') ? banner_libero($ctx['libero']) : '';
   $b = $l[array_rand($l)];
   con_blocco(PRIV . '/banner_stat.json', function (&$s) use ($b) { $s[$b['id']]['i'] = ($s[$b['id']]['i'] ?? 0) + 1; });
-  $img = '<img src="' . h($b['img']) . '" alt="' . h($b['alt'] ?: $b['titolo']) . '" loading="lazy">';
+  if (empty($b['img'])) return banner_auto($b);
+  $img = '<img src="' . h($b['img']) . '" alt="' . h($b['alt'] ?: $b['titolo']) . '" loading="' . ($pos === 'evidenza' ? 'eager' : 'lazy') . '">';
   if (!empty($b['img_m'])) $img = '<picture><source media="(max-width:640px)" srcset="' . h($b['img_m']) . '">' . $img . '</picture>';
   return '<aside class="ban ban-' . h($pos) . '" aria-label="Spazio pubblicitario"><span class="ban-lab">Sponsorizzato</span>'
-    . (!empty($b['url']) ? '<a href="/b/' . h($b['id']) . '" target="_blank" rel="sponsored noopener">' . $img . '</a>' : $img) . '</aside>';
+    . (!empty($b['url']) || !empty($b['att']) ? '<a href="/b/' . h($b['id']) . '" target="_blank" rel="sponsored noopener">' . $img . '</a>' : $img) . '</aside>';
+}
+/** Attività collegata a un banner (per i banner creati dalla scheda). */
+function banner_att(array $b): ?array {
+  if (empty($b['att'])) return null;
+  foreach (cargar() as $x) if ($x['id'] === $b['att']) return $x;
+  return null;
+}
+/** Banner «in evidenza» creato in automatico dalla scheda dell'attività: foto, nome, frase e pulsante. */
+function banner_auto(array $b, bool $demo = false): string {
+  $x = $demo ? ($b['x'] ?? null) : banner_att($b);
+  if (!$x) return '';
+  $foto = img_attivita($x); $c = CATEGORIE[$x['cat'] ?? ''] ?? null;
+  $info = trim(($x['sub'] ?? '') ?: ($c[0] ?? ''));
+  $frase = $b['testo'] ?? '' ?: ($x['desc'] ?? '' ? corta($x['desc'], 110) : ($x['d'] ?? ''));
+  $href = $demo ? url_att($x) : '/b/' . $b['id'];
+  return '<aside class="ban ban-evidenza ban-auto" aria-label="Spazio pubblicitario"><span class="ban-lab">Sponsorizzato</span>'
+    . '<a href="' . h($href) . '" rel="sponsored"' . ($demo ? ' target="_blank"' : '') . '>'
+    . ($foto ? '<img src="' . h($foto) . '" alt="" loading="eager">' : '<span class="ba-ph">' . ($c[1] ?? '⭐') . '</span>')
+    . '<span class="ba-t"><small>⭐ In evidenza' . ($info ? ' · ' . h($info) : '') . ' · ' . h(quartiere_nome($x['q'] ?? '')) . '</small><b>' . h($x['n']) . '</b>'
+    . ($frase ? '<span>' . h($frase) . '</span>' : '') . '</span><em>Scopri →</em></a></aside>';
+}
+/** Spazio «in evidenza» libero: riga discreta, senza prezzi, che porta a /pubblicita/. */
+function banner_libero(string $dove): string {
+  return '<aside class="ban ban-evidenza ban-libero" aria-label="Spazio pubblicitario disponibile"><a href="/pubblicita/#banner"><span>⭐ Spazio in evidenza disponibile</span>'
+    . '<b>Metti qui la tua attività: è la prima cosa che vede chi cerca ' . h($dove) . '</b><em>Scopri come →</em></a></aside>';
 }
 
 /** Banner di ESEMPIO (inserzionisti inventati) per mostrare ai clienti dove appare la pubblicità. Solo nell'App Promoter. */
 function banner_esempio(string $pos): string {
   $B = ['home' => ['Vesuvio Mobility', 'Scooter elettrici a noleggio in tutta Napoli', '−20% sul primo noleggio', 'Prenota in app', '#0a7cc1,#12b3a8'],
+    'evidenza' => ['La tua attività qui', 'Il primo nome che vede chi cerca in questa pagina', 'Foto, nome, una frase e il link alla tua scheda', 'Scopri', '#0b1f33,#0a7cc1'],
     'footer' => ['Enoteca Partenope', 'Vini campani a casa tua in 24 ore', 'Falanghina, Aglianico, Lacryma Christi', 'Scopri la selezione', '#5b1530,#8d2546']];
   if (!isset($B[$pos])) return '';
   [$n, $t, $s, $c, $g] = $B[$pos];
   return '<aside id="ban-' . $pos . '" class="ban ban-' . $pos . ' ban-es" aria-label="Spazio pubblicitario" style="--g:linear-gradient(120deg,' . $g . ')"><span class="ban-lab">Sponsorizzato</span>'
     . '<div class="ban-es-in"><div><b>' . h($n) . '</b><strong>' . h($t) . '</strong><span>' . h($s) . '</span></div><em>' . h($c) . ' →</em><small>Banner di esempio</small></div></aside>';
+}
+
+// ---------------------------------------------------------------- Listino pubblicità (RISERVATO: solo pannello e App Promoter, mai sul sito)
+const LISTINO_FILE = PRIV . '/listino_banner.json';
+const LISTINO_BASE = [
+  'righe' => [
+    ['nome' => 'In evidenza · quartiere o comune', 'desc' => 'In cima alla pagina di un quartiere di Napoli o di un comune (es. Acerra), anche nelle sue pagine per categoria', 'm1' => '29', 'm3' => '75', 'm12' => '240'],
+    ['nome' => 'In evidenza · una categoria in un quartiere o comune', 'desc' => 'Solo chi cerca proprio quello: es. «Pizzerie ad Acerra», «Parrucchieri al Vomero»', 'm1' => '19', 'm3' => '49', 'm12' => '159'],
+    ['nome' => 'In evidenza · zona intera', 'desc' => 'Pagina della zona e di tutti i suoi comuni: es. Area Nolana, Penisola Sorrentina', 'm1' => '59', 'm3' => '149', 'm12' => '490'],
+    ['nome' => 'In evidenza · Napoli città', 'desc' => 'Tutti i 31 quartieri di Napoli', 'm1' => '79', 'm3' => '199', 'm12' => '690'],
+    ['nome' => 'In evidenza · categoria in tutta Napoli e provincia', 'desc' => 'Es. tutte le pagine «Ristoranti», in città e in provincia', 'm1' => '79', 'm3' => '199', 'm12' => '690'],
+    ['nome' => 'Home page', 'desc' => 'Sotto la ricerca: lo spazio più visto del sito', 'm1' => '99', 'm3' => '249', 'm12' => '890'],
+    ['nome' => 'Colonna delle schede', 'desc' => 'Accanto ai contatti nelle schede di una categoria o di un luogo', 'm1' => '29', 'm3' => '75', 'm12' => '240'],
+    ['nome' => 'Tutte le pagine, sopra il footer', 'desc' => 'Presenza su tutto il sito', 'm1' => '49', 'm3' => '129', 'm12' => '450'],
+  ],
+  'note' => "Al massimo 3 inserzionisti a rotazione sulla stessa pagina: chi arriva prima sceglie il posto.\nEsclusiva (unico banner sulla pagina, niente rotazione): +50%.\nChi ha già In Vetrina: −20% sul banner.\nIl banner lo creiamo noi dalla scheda (foto, nome e una frase), incluso nel prezzo. Grafica su misura: +30 € una tantum.\nOgni banner porta la dicitura «Sponsorizzato». Report di visualizzazioni e clic su richiesta.",
+];
+function listino_banner(): array { $l = json_leggi(LISTINO_FILE); return !empty($l['righe']) ? $l + ['note' => ''] : LISTINO_BASE; }
+/** Occupazione degli spazi «in evidenza» di una pagina, oggi e nei prossimi mesi (per le promoter: niente nomi dei clienti). */
+function evidenza_occupati(array $ctx): array {
+  $oggi = date('Y-m-d'); $o = [];
+  foreach (json_leggi(BAN_FILE) as $b) {
+    if (empty($b['on']) || ($b['pos'] ?? '') !== 'evidenza' || (!empty($b['al']) && $b['al'] < $oggi)) continue;
+    if (!banner_tocca($b, $ctx)) continue;
+    $o[] = ['dal' => $b['dal'] ?? '', 'al' => $b['al'] ?? '', 'escl' => !empty($b['escl'])];
+  }
+  return $o;
 }
 
 // ---------------------------------------------------------------- Card attività

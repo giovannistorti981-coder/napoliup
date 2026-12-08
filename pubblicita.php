@@ -27,7 +27,7 @@ cabecera('Pubblicità e piani per le attività di Napoli | NapoliUp', 'Fai cresc
         <ul><li><b>In cima</b> al tuo quartiere e alla tua categoria</li><li>Badge «In vetrina» e rotazione in home page</li><li>Fino a <b>12 foto</b> con galleria</li><li><b>Menu o listino</b> con prezzi</li><li><b>Eventi e offerte</b> con data e orario</li><li>Pulsante <b>WhatsApp</b> diretto</li><li><b>Statistiche</b>: visite, chiamate, WhatsApp, indicazioni</li></ul>
         <a class="btn" href="/registra/?piano=vetrina">Attiva In Vetrina</a></div>
       <div class="plan" id="banner"><h3>Banner pubblicitari</h3><div class="price">Su misura</div><p class="muted">Per brand, eventi e aziende.</p>
-        <ul><li>Home page, elenchi, schede o tutto il sito</li><li>Mirati per <b>quartiere</b> o <b>categoria</b></li><li>Periodo a scelta, anche una sola settimana</li><li>Versione desktop e mobile</li><li>Report di visualizzazioni e clic</li></ul>
+        <ul><li><b>In evidenza</b> in cima alla pagina del tuo comune, quartiere o categoria</li><li>Home page, elenchi, schede o tutto il sito</li><li>Mirati per <b>quartiere</b> o <b>categoria</b></li><li>Periodo a scelta, anche una sola settimana</li><li>Versione desktop e mobile</li><li>Report di visualizzazioni e clic</li></ul>
         <a class="btn-ghost" href="<?= h($contatto('Vorrei informazioni sui banner pubblicitari su NapoliUp')) ?>" target="_blank" rel="noopener">Richiedi una proposta</a></div>
     </div>
   </section>

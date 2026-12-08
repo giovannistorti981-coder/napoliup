@@ -41,7 +41,7 @@ if ($wa && strlen($wa) <= 10) $wa = '39' . $wa;
 <link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/icon-180.png">
 <link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=<?= VER ?>.1">
+<link rel="stylesheet" href="app.css?v=<?= VER ?>.2">
 </head>
 <?php if (!$P): ?>
 <body class="pa-login">
@@ -90,7 +90,7 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
     <a href="#kit" data-v="kit"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg><span>Merchandising</span></a>
     <a href="#rubrica" data-v="rubrica"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg><span>Rubrica</span></a>
     <a href="#vetrine" data-v="vetrine"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg><span>Vetrine demo</span></a>
-    <a href="#banner" data-v="banner"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14zM5 7h14v4H5z"/></svg><span>Con banner</span></a>
+    <a href="#banner" data-v="banner"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14zM5 7h14v4H5z"/></svg><span>Pubblicità</span></a>
     <a href="#supporto" data-v="supporto"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg><span>Supporto</span><b class="badge" data-badge hidden></b></a>
     <a href="#profilo" data-v="profilo" class="rail-end"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg><span>Profilo</span></a>
   </nav>
@@ -112,7 +112,7 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
         <a class="tile t-rub" href="#rubrica"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg></span><b>Rubrica attività</b><span>Tutte le attività di Napoli e provincia, da chiamare con un tocco</span></a>
         <a class="tile t-sup" href="#supporto"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></span><b>Supporto</b><span>Scrivi a NapoliUp o chiedi altri materiali</span><b class="badge" data-badge hidden></b></a>
         <a class="tile t-vet" href="#vetrine"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg></span><b>Vetrine demo</b><span>Mostra al cliente come sarà la sua pagina In Vetrina</span></a>
-        <a class="tile t-ban" href="#banner"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7h14v4H5z"/></svg></span><b>Demo con banner</b><span>La home di NapoliUp e le vetrine con un banner sponsorizzato</span></a>
+        <a class="tile t-ban" href="#banner"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7h14v4H5z"/></svg></span><b>Pubblicità e listino</b><span>Spazi «in evidenza» sul comune del cliente, disponibilità e prezzi</span></a>
       </div>
       <div class="tip"><b>Ricorda</b> Si entra mostrando la scheda gratuita che l'attività ha già: cercala qui sopra. Poi la demo In Vetrina, il prezzo detto una volta (<?= h(cfg('prezzo_vetrina', '99 € / anno')) ?>) e il Modulo d'ordine.</div>
     </section>
@@ -179,9 +179,34 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
       </div>
     </section>
 
-    <!-- DEMO CON BANNER -->
+    <!-- PUBBLICITÀ: spazi in evidenza, disponibilità, listino riservato e demo con banner -->
     <section class="view" id="v-banner" hidden>
-      <header class="vh"><h1>Demo con banner</h1><p class="muted">Come appare la pubblicità su NapoliUp. Ogni banner porta sempre la dicitura <b>«Sponsorizzato»</b>: è obbligatoria (pubblicità riconoscibile, D.Lgs. 145/2007).</p></header>
+      <header class="vh"><h1>Pubblicità</h1><p class="muted">Lo spazio <b>«in evidenza»</b> è il banner in cima alla pagina del comune, del quartiere, della zona o della categoria: il primo nome che vede chi cerca. Lo creiamo noi dalla scheda del cliente. Ogni banner porta la dicitura <b>«Sponsorizzato»</b> (D.Lgs. 145/2007).</p></header>
+
+      <div class="ev">
+        <h2 class="gh">Anteprima e disponibilità <small>Scegli la pagina che interessa al cliente.</small></h2>
+        <form class="ev-f" data-ev-f onsubmit="return false">
+          <select name="dove" aria-label="Dove"><option value="">Tutta Napoli e provincia</option>
+            <optgroup label="Zone"><?php foreach (zone_banner() as $k => $Z) echo '<option value="z:' . h($k) . '">' . h($Z[0]) . '</option>'; ?></optgroup>
+            <?= preg_replace('/value="([a-z0-9-]+)"/', 'value="q:$1"', luoghi_options($area['q'] ?? '')) ?></select>
+          <select name="cat" aria-label="Categoria"><option value="">Tutte le categorie</option><?php foreach (CATEGORIE as $k => $c) echo '<option value="' . h($k) . '">' . h($c[0]) . '</option>'; ?></select>
+          <button class="btn" type="button" data-ev-disp>Verifica disponibilità</button>
+          <button class="btn-ghost" type="button" data-ev-demo>Mostra anteprima</button>
+        </form>
+        <div class="ev-r" data-ev-r><p class="muted small">Per mettere in evidenza <b>proprio l'attività che stai visitando</b>, cercala nella Home e tocca «⭐ In evidenza»: il cliente vede la sua attività in cima alla pagina del suo comune.</p></div>
+      </div>
+
+      <?php $LI = listino_banner(); ?>
+      <h2 class="gh">Listino <small>Riservato: non è pubblicato sul sito. Dillo al cliente, non mandarlo in giro.</small></h2>
+      <div class="lst-w"><table class="lst">
+        <thead><tr><th>Spazio</th><th>1 mese</th><th>3 mesi</th><th>12 mesi</th></tr></thead>
+        <tbody><?php foreach ($LI['righe'] as $r): $eu = fn($v) => $v === '' ? '–' : h($v) . (is_numeric(str_replace(',', '.', $v)) ? ' €' : ''); ?>
+          <tr><td><b><?= h($r['nome']) ?></b><?php if ($r['desc']) echo '<small>' . h($r['desc']) . '</small>'; ?></td><td><?= $eu($r['m1']) ?></td><td><?= $eu($r['m3']) ?></td><td><?= $eu($r['m12']) ?></td></tr>
+        <?php endforeach; ?></tbody></table></div>
+      <?php if (trim($LI['note'])): ?><ul class="lst-n"><?php foreach (array_filter(array_map('trim', explode("\n", $LI['note']))) as $n) echo '<li>' . h($n) . '</li>'; ?></ul><?php endif; ?>
+      <p class="muted small">Per chiudere: segna lo spazio e il periodo sul Modulo d'ordine e mandalo a NapoliUp dal <a href="#supporto">Supporto</a>, che attiva il banner.</p>
+
+      <h2 class="gh">Demo con banner <small>Gli altri spazi: home e pagine In Vetrina.</small></h2>
       <button class="demo d-home d-ban" type="button" data-open="demo-home.php#ban-home" data-title="Home di NapoliUp · demo con banner">
         <span class="demo-k">Pagina principale</span><b>Home di NapoliUp</b><span>napoliup.it</span><small>La home del sito con un banner ipotetico sotto la ricerca e uno sopra il footer: è lo spazio più visto</small><span class="demo-go">Mostra a schermo intero →</span>
       </button>
@@ -192,7 +217,7 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
         </button>
         <?php endforeach; ?>
       </div>
-      <h2 class="gh">Dove si possono mettere i banner <small>Prezzi su preventivo: chiedi a NapoliUp dal Supporto.</small></h2>
+      <h2 class="gh">Dove si possono mettere i banner</h2>
       <div class="fmt">
         <?php foreach (POS_BANNER as $k => [$t, $mis]): ?>
         <div class="fmt-c f-<?= h($k) ?>">
@@ -201,7 +226,7 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
         </div>
         <?php endforeach; ?>
       </div>
-      <p class="muted small">I banner si possono limitare a una categoria o a un quartiere (es. solo pizzerie, solo Vomero) e a un periodo con data di inizio e fine.</p>
+      <p class="muted small">I banner si possono limitare a un comune, un quartiere, una zona o una categoria (es. solo pizzerie ad Acerra) e a un periodo con data di inizio e fine.</p>
     </section>
 
     <!-- SUPPORTO -->
@@ -279,6 +304,6 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
 <div class="toast" data-toast hidden></div>
 
 <script>window.PRO = <?= json_encode($APP, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
-<script src="app.js?v=<?= VER ?>.1" defer></script>
+<script src="app.js?v=<?= VER ?>.2" defer></script>
 </body>
 </html>
