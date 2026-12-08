@@ -1,9 +1,11 @@
 <?php
-// Importazione delle attività di Napoli da OpenStreetMap (dati aperti ODbL), quartiere per quartiere.
+// Importazione delle attività di Napoli e provincia da OpenStreetMap (dati aperti ODbL): Napoli quartiere per quartiere, poi i comuni della provincia.
 // Usato solo da admin.php: ogni chiamata importa un quartiere, così non si supera il tempo massimo del server.
 
 const OSM_SERVER = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const OSM_QFILE = PRIV . '/osm_quartieri.json';
+const OSM_CFILE = PRIV . '/osm_comuni.json';        // id OpenStreetMap dei confini comunali
+const OSM_CSTATO = PRIV . '/osm_comuni_stato.json'; // slug => [data ultima importazione, elementi]
 const QUARTIERI_ALIAS = ['san-carlo-arena' => 'san-carlo-all-arena', 'piscinola-marianella' => 'piscinola', 'chiaiano-ed-uniti' => 'chiaiano',
   'san-giovanni' => 'san-giovanni-a-teduccio', 'zona-industriale-di-napoli' => 'zona-industriale'];
 
@@ -48,10 +50,8 @@ function osm_tipo(array $t) {
   return null;
 }
 
-/** Passo N: importa le attività di un quartiere. Restituisce [nuove, aggiornate]. */
-function osm_importa_quartiere(array $Q): array {
-  $area = $Q['id'] ? 'area(id:' . (3600000000 + (int)$Q['id']) . ')->.a;' : 'area["boundary"="administrative"]["admin_level"="8"]["name"="Napoli"]->.a;';
-  $q = '[out:json][timeout:160];' . $area . '('
+function osm_query(string $area): string {
+  return '[out:json][timeout:160];' . $area . '('
     . 'nwr(area.a)["name"]["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|food_court|nightclub|biergarten|pharmacy|doctors|dentist|clinic|hospital|veterinary|theatre|cinema|arts_centre|library|marketplace|car_wash|driving_school)$"];'
     . 'nwr(area.a)["name"]["shop"]["shop"!~"^(vacant|no|disused)$"];'
     . 'nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|hostel|apartment|motel|museum|gallery)$"];'
@@ -59,8 +59,48 @@ function osm_importa_quartiere(array $Q): array {
     . 'nwr(area.a)["name"]["office"~"^(estate_agent|lawyer|accountant|insurance|architect)$"];'
     . 'nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["healthcare"];'
     . ');out center tags;';
-  $el = overpass($q);
+}
+/** Passo N: importa le attività di un quartiere. Restituisce [nuove, aggiornate]. */
+function osm_importa_quartiere(array $Q): array {
+  $area = $Q['id'] ? 'area(id:' . (3600000000 + (int)$Q['id']) . ')->.a;' : 'area["boundary"="administrative"]["admin_level"="8"]["name"="Napoli"]->.a;';
+  $el = overpass(osm_query($area));
   return osm_unisci($el, QUARTIERI_ALIAS[$Q['slug']] ?? $Q['slug']);
+}
+
+// ---------------------------------------------------------------- Provincia: un comune per volta
+/** Confini dei comuni della Città metropolitana di Napoli (id OpenStreetMap), salvati in OSM_CFILE. */
+function osm_comuni(bool $forza = false): array {
+  if (!$forza && is_file(OSM_CFILE) && filemtime(OSM_CFILE) > time() - 30 * 86400) return json_leggi(OSM_CFILE);
+  $el = overpass('[out:json][timeout:90];area["boundary"="administrative"]["admin_level"="6"]["name"~"Napoli"]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"];out tags center;');
+  $l = [];
+  foreach ($el as $e) {
+    $k = slugify($e['tags']['name'] ?? '');
+    if (isset(COMUNI[$k])) $l[$k] = ['id' => $e['id'], 'nome' => $e['tags']['name'], 'lat' => $e['center']['lat'] ?? null, 'lon' => $e['center']['lon'] ?? null];
+  }
+  if ($l) json_scrivi(OSM_CFILE, $l);
+  return $l;
+}
+/** Importa le attività di un comune della provincia. Restituisce [nuove, aggiornate, elementi]. */
+function osm_importa_comune(string $slug): array {
+  if (!isset(COMUNI[$slug])) throw new RuntimeException('Comune sconosciuto: ' . $slug);
+  $ids = osm_comuni(); if (!isset($ids[$slug])) $ids = osm_comuni(true);
+  $area = isset($ids[$slug]) ? 'area(id:' . (3600000000 + (int)$ids[$slug]['id']) . ')->.a;'
+    : 'area["boundary"="administrative"]["admin_level"="6"]["name"~"Napoli"]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"]["name"="' . addslashes(COMUNI[$slug][0]) . '"];map_to_area->.a;';
+  con_blocco(OSM_CSTATO, function (&$st) use ($slug) { $st[$slug]['prova'] = time(); });
+  $el = overpass(osm_query($area));
+  $r = osm_unisci($el, $slug);
+  con_blocco(OSM_CSTATO, function (&$st) use ($slug, $r) { $st[$slug] = ['data' => date('c'), 'el' => $r[2], 'nuove' => $r[0], 'prova' => time()]; });
+  return $r;
+}
+/** Il prossimo comune da importare: prima quelli attivi mai importati, poi (se $aggiorna) quello aggiornato da più tempo, oltre 7 giorni. */
+function osm_comune_da_fare(bool $aggiorna): ?string {
+  $st = json_leggi(OSM_CSTATO); $best = null; $bt = time() - 7 * 86400;
+  foreach (comuni_attivi() as $c) {
+    if (!empty($st[$c]['prova']) && $st[$c]['prova'] > time() - 3600 && (empty($st[$c]['data']) || strtotime($st[$c]['data']) < $st[$c]['prova'])) continue; // fallito da poco: riprova tra un'ora
+    if (empty($st[$c]['data']) || empty($st[$c]['el'])) return $c;
+    $t = strtotime($st[$c]['data']); if ($aggiorna && $t < $bt) { $bt = $t; $best = $c; }
+  }
+  return $best;
 }
 /** Unisce gli elementi OpenStreetMap all'archivio. */
 function osm_unisci(array $el, string $slugQ): array {
@@ -74,7 +114,7 @@ function osm_unisci(array $el, string $slugQ): array {
       $tipo = osm_tipo($t); if (!$tipo) continue;
       $lat = $e['lat'] ?? ($e['center']['lat'] ?? null); $lon = $e['lon'] ?? ($e['center']['lon'] ?? null);
       if (!$lat) continue;
-      $qq = isset(QUARTIERI[$slugQ]) ? $slugQ : quartiere_vicino($lat, $lon);
+      $qq = is_luogo($slugQ) ? $slugQ : quartiere_vicino($lat, $lon);
       $via = trim(($t['addr:street'] ?? '') . (isset($t['addr:housenumber']) ? ', ' . $t['addr:housenumber'] : ''), ', ');
       $n = [
         'n' => mb_substr(trim($t['name']), 0, 120), 'cat' => $tipo[0], 'sub' => $tipo[1], 'q' => $qq,
@@ -95,7 +135,7 @@ function osm_unisci(array $el, string $slugQ): array {
         else $d[$i] = array_merge($d[$i], $n);
         $d[$i]['seen'] = date('Y-m-d'); $agg++;
       } else {
-        $b = slugify($n['n'] . '-' . QUARTIERI[$qq][0]) ?: 'attivita'; $id = $b; $k = 2;
+        $b = slugify($n['n'] . '-' . quartiere_nome($qq)) ?: 'attivita'; $id = $b; $k = 2;
         while (isset($ids[$id])) $id = $b . '-' . $k++;
         $ids[$id] = true;
         $d[] = ['id' => $id, 'osm' => $key, 'v' => false, 'dest' => false, 'seen' => date('Y-m-d')] + $n;
@@ -106,13 +146,13 @@ function osm_unisci(array $el, string $slugQ): array {
   return [$nuove, $agg, count($el)];
 }
 
-/** Geocodifica un indirizzo a Napoli (Nominatim, OpenStreetMap). */
+/** Geocodifica un indirizzo a Napoli o in provincia (Nominatim, OpenStreetMap). */
 function geocodifica(array $x) {
-  $qs = [];
-  if (!empty($x['d'])) $qs[] = $x['d'] . ', Napoli';
-  $qs[] = $x['n'] . ', Napoli';
+  $qs = []; $citta = comune_di($x['q'] ?? '');
+  if (!empty($x['d'])) $qs[] = $x['d'] . ', ' . $citta;
+  $qs[] = $x['n'] . ', ' . $citta;
   foreach ($qs as $q) {
-    $u = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&viewbox=14.13,40.92,14.36,40.78&bounded=1&q=' . rawurlencode($q);
+    $u = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&viewbox=13.80,41.05,14.70,40.50&bounded=1&q=' . rawurlencode($q);
     $ch = curl_init($u);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'NapoliUp/1.0 (+https://napoliup.it)']);
     $r = json_decode((string)curl_exec($ch), true); curl_close($ch);

@@ -8,7 +8,7 @@ const TIT_FILE = PRIV . '/titolari.json';
 const BAN_FILE = PRIV . '/banner.json';
 const STAT_FILE = PRIV . '/statistiche.json';
 const PER_PAGINA = 24;
-const VER = '2';
+const VER = '3';
 
 set_exception_handler(function ($e) {
   error_log('NapoliUp: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -226,14 +226,64 @@ const QUARTIERI = [
   'san-giovanni-a-teduccio' => ['San Giovanni a Teduccio', 6, 40.8370, 14.3070, 'Il polo universitario e tecnologico di San Giovanni e il lungomare della Napoli orientale.'],
 ];
 
-function quartiere_nome($s) { return QUARTIERI[$s][0] ?? ''; }
+require_once __DIR__ . '/territorio.php';
+
+// ---------------------------------------------------------------- Luoghi: quartieri di Napoli + comuni della provincia (stesso campo 'q' nelle schede)
+function is_luogo($s): bool { return is_string($s) && $s !== '' && (isset(QUARTIERI[$s]) || isset(COMUNI[$s])); }
+function is_comune($s): bool { return is_string($s) && isset(COMUNI[$s]); }
+function quartiere_nome($s) { return QUARTIERI[$s][0] ?? (COMUNI[$s][0] ?? ''); }
+/** Dati normalizzati di un quartiere o di un comune. */
+function luogo($s): ?array {
+  if (isset(QUARTIERI[$s])) { $q = QUARTIERI[$s]; return ['slug' => $s, 'nome' => $q[0], 'tipo' => 'q', 'mun' => $q[1], 'zona' => 'napoli', 'lat' => $q[2], 'lon' => $q[3], 'desc' => $q[4], 'comune' => 'Napoli']; }
+  if (isset(COMUNI[$s])) { $c = COMUNI[$s]; return ['slug' => $s, 'nome' => $c[0], 'tipo' => 'c', 'mun' => 0, 'zona' => $c[1], 'lat' => $c[2], 'lon' => $c[3], 'desc' => $c[4], 'comune' => $c[0]]; }
+  return null;
+}
+function zona_di($s): string { return COMUNI[$s][1] ?? (isset(QUARTIERI[$s]) ? 'napoli' : ''); }
+function comune_di($s): string { return COMUNI[$s][0] ?? 'Napoli'; }
+/** «a Pozzuoli», «ad Acerra», «a Chiaia». */
+function prep_a(string $nome): string { return (preg_match('/^A/u', $nome) ? 'ad ' : 'a ') . $nome; }
+/** «nell'Area Flegrea», «nelle Isole del golfo», «nella Penisola Sorrentina» (e con 'dell' per «di»). */
+function prep_zona(string $nome, string $p = 'in'): string {
+  $b = $p === 'di' ? 'de' : 'ne';
+  if (preg_match('/^Isole/u', $nome)) return $b . 'lle ' . $nome;
+  if (preg_match('/^[AEIOU]/u', $nome)) return $b . 'll\'' . $nome;
+  return $b . 'lla ' . $nome;
+}
+function url_zona($z, $c = null) { return '/zona/' . $z . '/' . ($c ? $c . '/' : ''); }
+function comuni_di_zona(string $z): array { return array_filter(COMUNI, fn($c) => $c[1] === $z); }
+/** Comuni su cui è attiva l'importazione automatica (scelti dal pannello; all'inizio i primi sei). */
+function comuni_attivi(): array {
+  $f = PRIV . '/comuni_attivi.json';
+  $l = is_file($f) ? json_leggi($f) : COMUNI_PRIMI;
+  return array_values(array_filter($l, 'is_comune'));
+}
+/** Elenco piatto per i menu a tendina del pannello: slug => [etichetta]. */
+function luoghi_menu(): array {
+  $o = []; $q = QUARTIERI; uasort($q, fn($a, $b) => strcmp($a[0], $b[0]));
+  foreach ($q as $k => $x) $o[$k] = [$x[0] . ' (Napoli)'];
+  $c = COMUNI; uasort($c, fn($a, $b) => strcmp($a[0], $b[0]));
+  foreach ($c as $k => $x) $o[$k] = [$x[0] . ' (' . ZONE[$x[1]][0] . ')'];
+  return $o;
+}
+/** <option> raggruppate: quartieri di Napoli, poi i comuni zona per zona. */
+function luoghi_options(string $sel = ''): string {
+  $o = '<optgroup label="Napoli, quartieri">'; $q = QUARTIERI; uasort($q, fn($a, $b) => strcmp($a[0], $b[0]));
+  foreach ($q as $k => $x) $o .= '<option value="' . $k . '"' . ($k === $sel ? ' selected' : '') . '>' . h($x[0]) . '</option>';
+  $o .= '</optgroup>';
+  foreach (ZONE as $z => $Z) {
+    $o .= '<optgroup label="' . h($Z[0]) . '">'; $c = comuni_di_zona($z); uasort($c, fn($a, $b) => strcmp($a[0], $b[0]));
+    foreach ($c as $k => $x) $o .= '<option value="' . $k . '"' . ($k === $sel ? ' selected' : '') . '>' . h($x[0]) . '</option>';
+    $o .= '</optgroup>';
+  }
+  return $o;
+}
 function quartiere_vicino(float $lat, float $lon): string {
   $best = 'san-lorenzo'; $bd = 1e9;
   foreach (QUARTIERI as $k => $q) { $d = ($q[2] - $lat) ** 2 + (($q[3] - $lon) * 0.76) ** 2; if ($d < $bd) { $bd = $d; $best = $k; } }
   return $best;
 }
 function url_cat($c) { return '/categoria/' . $c . '/'; }
-function url_q($q, $c = null) { return '/quartiere/' . $q . '/' . ($c ? $c . '/' : ''); }
+function url_q($q, $c = null) { return (isset(COMUNI[$q]) ? '/comune/' : '/quartiere/') . $q . '/' . ($c ? $c . '/' : ''); }
 function url_att($x) { return '/attivita/' . $x['id'] . '/'; }
 
 // ---------------------------------------------------------------- Piani a pagamento
@@ -484,7 +534,7 @@ function schema_tipo($cat) {
 }
 function schema_attivita(array $x): array {
   $r = ['@type' => schema_tipo($x['cat']), 'name' => $x['n'], 'url' => SITE . url_att($x),
-    'address' => ['@type' => 'PostalAddress', 'streetAddress' => $x['d'] ?? '', 'addressLocality' => 'Napoli', 'postalCode' => $x['cap'] ?? '', 'addressRegion' => 'NA', 'addressCountry' => 'IT']];
+    'address' => ['@type' => 'PostalAddress', 'streetAddress' => $x['d'] ?? '', 'addressLocality' => comune_di($x['q'] ?? ''), 'postalCode' => $x['cap'] ?? '', 'addressRegion' => 'NA', 'addressCountry' => 'IT']];
   if (!empty($x['tel'])) $r['telephone'] = $x['tel'];
   if (!empty($x['lat'])) $r['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => $x['lat'], 'longitude' => $x['lon']];
   if ($i = img_attivita($x)) $r['image'] = (strpos($i, 'http') === 0 ? '' : SITE) . $i;
@@ -565,6 +615,7 @@ function cabecera($title, $desc, $canon, $extra = '', array $opt = []) {
     <nav class="top-nav" aria-label="Menu principale">
       <a href="/#categorie">Categorie</a>
       <a href="/#quartieri">Quartieri</a>
+      <a href="/provincia/">Provincia</a>
       <a href="/mappa/">Mappa</a>
       <a href="/pubblicita/">Pubblicità</a>
       <a href="/area/" class="top-area">Area attività</a>
@@ -573,7 +624,7 @@ function cabecera($title, $desc, $canon, $extra = '', array $opt = []) {
     <button class="burger" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="menuMob"><span></span><span></span><span></span></button>
   </div>
   <nav class="mob-nav" id="menuMob" hidden>
-    <a href="/#categorie">Categorie</a><a href="/#quartieri">Quartieri</a><a href="/mappa/">Mappa</a><a href="/pubblicita/">Pubblicità e piani</a><a href="/area/">Area attività</a><a href="/registra/" class="btn">Aggiungi la tua attività</a>
+    <a href="/#categorie">Categorie</a><a href="/#quartieri">Quartieri di Napoli</a><a href="/provincia/">Comuni della provincia</a><a href="/mappa/">Mappa</a><a href="/pubblicita/">Pubblicità e piani</a><a href="/area/">Area attività</a><a href="/registra/" class="btn">Aggiungi la tua attività</a>
   </nav>
 </header>
 <main id="main">
@@ -599,13 +650,14 @@ function pie(array $opt = []) {
   <div class="foot-in">
     <div class="foot-brand">
       <a href="/" class="brand"><?= logo_svg(36) ?><span class="brand-w">napoli<b>up</b></span></a>
-      <p>La guida a tutte le attività di Napoli: <?= num($tot) ?> indirizzi tra ristoranti, pizzerie, negozi, servizi e luoghi da scoprire, quartiere per quartiere.</p>
+      <p>La guida a tutte le attività di Napoli e provincia: <?= num($tot) ?> indirizzi tra ristoranti, pizzerie, negozi, servizi e luoghi da scoprire, quartiere per quartiere e comune per comune.</p>
       <div class="foot-soc"><?= social_napoliup() ?></div>
     </div>
     <div class="foot-cols">
       <div><h3>Categorie</h3><?php foreach (array_slice(CATEGORIE, 0, 7, true) as $k => $c) echo '<a href="' . url_cat($k) . '">' . h($c[0]) . '</a>'; ?></div>
       <div><h3>&nbsp;</h3><?php foreach (array_slice(CATEGORIE, 7, null, true) as $k => $c) echo '<a href="' . url_cat($k) . '">' . h($c[0]) . '</a>'; ?></div>
       <div><h3>Quartieri</h3><?php foreach (['chiaia', 'vomero', 'san-lorenzo', 'posillipo', 'montecalvario', 'fuorigrotta', 'stella'] as $q) echo '<a href="' . url_q($q) . '">' . h(quartiere_nome($q)) . '</a>'; ?><a href="/#quartieri">Tutti i 31 quartieri →</a></div>
+      <div><h3>Provincia</h3><?php foreach (COMUNI_PRIMI as $q) echo '<a href="' . url_q($q) . '">' . h(quartiere_nome($q)) . '</a>'; ?><a href="/provincia/">Tutti i 91 comuni →</a></div>
       <div><h3>NapoliUp</h3><a href="/registra/">Aggiungi la tua attività</a><a href="/area/">Area attività</a><a href="/pubblicita/">Pubblicità e banner</a><a href="/mappa/">Mappa</a><a href="/privacy/">Privacy</a><a href="/cookie/">Cookie</a><a href="#" data-cookie-open>Preferenze cookie</a></div>
     </div>
   </div>
@@ -636,6 +688,7 @@ function filtra(array $d, array $f) {
   return array_values(array_filter($d, function ($x) use ($f, $parole) {
     if (!empty($f['cat']) && $x['cat'] !== $f['cat']) return false;
     if (!empty($f['q']) && ($x['q'] ?? '') !== $f['q']) return false;
+    if (!empty($f['z']) && zona_di($x['q'] ?? '') !== $f['z']) return false;
     if (!empty($f['sub']) && slugify($x['sub'] ?? '') !== $f['sub']) return false;
     if (!empty($f['v']) && empty($x['v'])) return false;
     if ($parole) {

@@ -103,28 +103,66 @@
     });
   });
 
-  // mappa completa con filtro per categoria e «vicino a me»
+  // mappa completa: filtro per categoria, «vai a» quartiere/comune/zona e «vicino a me» con raggio e lista dei più vicini
   var mf = $('#mapFull');
   if (mf) quandoLeaflet(function () {
     var m = base(mf, null, 13); m.scrollWheelZoom.enable();
-    var g = gruppo().addTo(m), tutti = [];
-    function disegna(cat) { g.clearLayers(); tutti.forEach(function (p) { if (!cat || p[4] === cat) g.addLayer(marker(p)); }); }
+    var g = gruppo().addTo(m), tutti = [], cat = '', io = null, raggio = 1000, cerchio = null, punto = null;
+    var nb = $('#nearBox'), CEN = window.CENTRI || {};
+    function togli(x) { if (x) m.removeLayer(x); return null; }
+    function dist(a, b) { // metri, formula dell'emisenoverso
+      var R = 6371000, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+      var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    function fmt(d) { return d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(d < 10000 ? 1 : 0).replace('.', ',') + ' km'; }
+    function disegna() {
+      g.clearLayers();
+      var vis = tutti.filter(function (p) { return (!cat || p[4] === cat) && (!io || dist(io, p) <= raggio); });
+      vis.forEach(function (p) { g.addLayer(marker(p)); });
+      if (io) lista(vis);
+    }
+    function lista(vis) {
+      vis = vis.map(function (p) { return [dist(io, p), p]; }).sort(function (a, b) { return a[0] - b[0]; });
+      $('.near-n', nb).textContent = vis.length ? vis.length.toLocaleString('it-IT') + ' attività entro ' + fmt(raggio) + (cat ? ' in questa categoria' : '') : 'Nessuna attività entro ' + fmt(raggio) + ': prova ad allargare il raggio.';
+      $('.near-l', nb).innerHTML = vis.slice(0, 30).map(function (x) {
+        var p = x[1];
+        return '<li><a href="/attivita/' + esc(p[3]) + '/"><i>' + (ICONE[p[4]] || '📍') + '</i><span><b>' + esc(p[2]) + '</b><small>' + fmt(x[0]) + '</small></span></a></li>';
+      }).join('');
+      nb.hidden = false;
+    }
     fetch(mf.dataset.src).then(function (r) { return r.json(); }).then(function (j) {
-      tutti = j.p || []; disegna('');
-      if (/vicino=1/.test(location.search)) vicino();
+      tutti = j.p || []; disegna();
+      var l = (location.search.match(/[?&]l=([a-z0-9-]+)/) || [])[1];
+      if (l && CEN[l]) { m.setView([CEN[l][0], CEN[l][1]], CEN[l][2]); var sel = $('#mapGo'); if (sel) sel.value = l; }
+      else if (/vicino=1/.test(location.search)) vicino();
     });
     $$('#mapCats .chip').forEach(function (b) {
-      b.addEventListener('click', function () { $$('#mapCats .chip').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); disegna(b.dataset.cat); });
+      b.addEventListener('click', function () { $$('#mapCats .chip').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); cat = b.dataset.cat; disegna(); });
     });
+    var go = $('#mapGo');
+    if (go) go.addEventListener('change', function () { var c = CEN[go.value]; if (c) m.setView([c[0], c[1]], c[2]); });
+    function raggioVis() {
+      cerchio = togli(cerchio);
+      cerchio = L.circle(io, { radius: raggio, color: '#0a7cc1', weight: 1.5, fillOpacity: .06 }).addTo(m);
+      m.fitBounds(cerchio.getBounds(), { padding: [20, 20] });
+    }
     function vicino() {
-      if (!navigator.geolocation) return;
+      if (!navigator.geolocation) { alert('Il tuo browser non permette di leggere la posizione.'); return; }
       navigator.geolocation.getCurrentPosition(function (pos) {
-        var c = [pos.coords.latitude, pos.coords.longitude];
-        L.circleMarker(c, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a7cc1', fillOpacity: 1 }).addTo(m).bindPopup('Sei qui');
-        m.setView(c, 16);
+        io = [pos.coords.latitude, pos.coords.longitude];
+        punto = togli(punto);
+        punto = L.circleMarker(io, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a7cc1', fillOpacity: 1 }).addTo(m).bindPopup('Sei qui');
+        raggioVis(); disegna();
       }, function () { alert('Non riusciamo a leggere la tua posizione: controlla i permessi del browser.'); }, { enableHighAccuracy: true, timeout: 10000 });
     }
     var bv = $('[data-vicino-map]'); if (bv) bv.addEventListener('click', vicino);
+    if (nb) {
+      $$('.near-r .chip', nb).forEach(function (b) {
+        b.addEventListener('click', function () { $$('.near-r .chip', nb).forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); raggio = +b.dataset.r; if (io) { raggioVis(); disegna(); } });
+      });
+      $('.near-x', nb).addEventListener('click', function () { io = null; nb.hidden = true; cerchio = togli(cerchio); punto = togli(punto); disegna(); });
+    }
   });
 
   // «vicino a me» dalla home

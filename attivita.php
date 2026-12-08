@@ -7,31 +7,31 @@ $i = trova($d, $id);
 if ($i === null) { http_response_code(404); require __DIR__ . '/404.php'; exit; }
 $x = $d[$i];
 $C = CATEGORIE[$x['cat']] ?? CATEGORIE['servizi'];
-$Q = QUARTIERI[$x['q'] ?? ''] ?? null;
+$L = luogo($x['q'] ?? ''); $com = $L && $L['tipo'] === 'c'; $citta = comune_di($x['q'] ?? '');
 $fotos = $x['fotos'] ?? (!empty($x['img']) ? [$x['img']] : []);
 conta($x['id'], 'v');
 
-$dove = $Q ? $Q[0] . ', Napoli' : 'Napoli';
+$dove = $L ? ($com ? $L['nome'] : $L['nome'] . ', Napoli') : 'Napoli';
 $sub = $x['sub'] ?? $C[0];
-$desc = !empty($x['desc']) ? corta($x['desc']) : corta($x['n'] . ': ' . mb_strtolower($sub) . ' a ' . $dove . (!empty($x['d']) ? ', ' . $x['d'] : '') . '. Indirizzo, mappa, orari, telefono e social su NapoliUp.');
+$desc = !empty($x['desc']) ? corta($x['desc']) : corta($x['n'] . ': ' . mb_strtolower($sub) . ' ' . prep_a($dove) . (!empty($x['d']) ? ', ' . $x['d'] : '') . '. Indirizzo, mappa, orari, telefono e social su NapoliUp.');
 $url = SITE . url_att($x);
 $tel = !empty($x['tel']) ? preg_replace('/[^\d+]/', '', $x['tel']) : '';
 $wa = numero_wa($x['wa'] ?? '');
 $maps = !empty($x['lat']) ? 'https://www.google.com/maps/dir/?api=1&destination=' . $x['lat'] . ',' . $x['lon']
-  : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($x['n'] . ' ' . ($x['d'] ?? '') . ' Napoli');
+  : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($x['n'] . ' ' . ($x['d'] ?? '') . ' ' . $citta);
 $hor = array_filter($x['hor'] ?? []);
 $ev = array_values(array_filter($x['ev'] ?? [], fn($e) => $e['f'] >= date('Y-m-d')));
 $menu = $x['menu'] ?? [];
 $ld = schema_attivita($x) + ['@context' => 'https://schema.org'];
 if (!empty($x['desc'])) $ld['description'] = $x['desc'];
-if ($ev) $ld['event'] = array_map(fn($e) => ['@type' => 'Event', 'name' => $e['ti'], 'startDate' => $e['f'] . (preg_match('/^\d{1,2}:\d{2}$/', $e['h'] ?? '') ? 'T' . str_pad($e['h'], 5, '0', STR_PAD_LEFT) : ''), 'location' => ['@type' => 'Place', 'name' => $x['n'], 'address' => ($x['d'] ?? '') . ', Napoli']], $ev);
-$cr = []; if ($Q) $cr[$Q[0]] = url_q($x['q']); if ($Q) $cr[$C[0]] = url_q($x['q'], $x['cat']); else $cr[$C[0]] = url_cat($x['cat']); $cr[$x['n']] = null;
+if ($ev) $ld['event'] = array_map(fn($e) => ['@type' => 'Event', 'name' => $e['ti'], 'startDate' => $e['f'] . (preg_match('/^\d{1,2}:\d{2}$/', $e['h'] ?? '') ? 'T' . str_pad($e['h'], 5, '0', STR_PAD_LEFT) : ''), 'location' => ['@type' => 'Place', 'name' => $x['n'], 'address' => ($x['d'] ?? '') . ', ' . $citta]], $ev);
+$cr = []; if ($com) $cr[ZONE[$L['zona']][0]] = url_zona($L['zona']); if ($L) { $cr[$L['nome']] = url_q($x['q']); $cr[$C[0]] = url_q($x['q'], $x['cat']); } else $cr[$C[0]] = url_cat($x['cat']); $cr[$x['n']] = null;
 
 // altre attività simili nello stesso quartiere
 $simili = array_filter($d, fn($y) => $y['id'] !== $x['id'] && $y['cat'] === $x['cat'] && ($y['q'] ?? '') === ($x['q'] ?? ''));
 $simili = array_slice(ordenar($simili), 0, 4);
 
-cabecera($x['n'] . ' – ' . $sub . ' a ' . $dove . ' | NapoliUp', $desc, url_att($x),
+cabecera($x['n'] . ' – ' . $sub . ' ' . prep_a($dove) . ' | NapoliUp', $desc, url_att($x),
   jsonld($ld) . jsonld_briciole(array_map(fn($u) => $u ?? url_att($x), $cr)),
   ['og' => $fotos[0] ?? null, 'og_type' => 'business.business', 'mappa' => !empty($x['lat']), 'body' => 'page-scheda']);
 ?>
@@ -51,12 +51,12 @@ cabecera($x['n'] . ' – ' . $sub . ' a ' . $dove . ' | NapoliUp', $desc, url_at
     <?= briciole($cr) ?>
     <div class="s-title">
       <div>
-        <p class="eyebrow"><?= h($sub) ?><?= $Q ? ' · ' . h($Q[0]) : '' ?></p>
+        <p class="eyebrow"><?= h($sub) ?><?= $L ? ' · ' . h($L['nome']) : '' ?></p>
         <h1><?= h($x['n']) ?></h1>
         <p class="s-badges">
           <?php if (!empty($x['dest'])): ?><span class="pill pill-gold"><?= icona('star', 14) ?> In vetrina</span><?php endif; ?>
           <?= !empty($x['v']) ? '<span class="pill pill-ok">' . icona('check', 14) . ' Scheda verificata</span>' : '<span class="pill">Da verificare</span>' ?>
-          <?php if (!empty($x['d'])): ?><span class="s-addr"><?= icona('pin', 15) ?> <?= h($x['d']) ?><?= !empty($x['cap']) ? ', ' . h($x['cap']) : '' ?> Napoli</span><?php endif; ?>
+          <?php if (!empty($x['d'])): ?><span class="s-addr"><?= icona('pin', 15) ?> <?= h($x['d']) ?><?= !empty($x['cap']) ? ', ' . h($x['cap']) : '' ?> <?= h($citta) ?></span><?php endif; ?>
         </p>
       </div>
     </div>
@@ -72,7 +72,7 @@ cabecera($x['n'] . ' – ' . $sub . ' a ' . $dove . ' | NapoliUp', $desc, url_at
     <div class="s-grid">
       <div class="s-main">
         <?php if (!empty($x['desc'])): ?><section class="s-box"><h2>Chi siamo</h2><div class="prose"><?= nl2br(h($x['desc'])) ?></div></section>
-        <?php else: ?><section class="s-box"><h2>Informazioni</h2><p><?= h($x['n']) ?> è <?= h(preg_match('/^[aeiou]/i', $sub) ? "un'" : 'un ') ?><?= h(mb_strtolower($sub)) ?> <?= $Q ? 'nel quartiere ' . h($Q[0]) . ' (Municipalità ' . $Q[1] . ')' : 'a Napoli' ?><?= !empty($x['d']) ? ', in ' . h($x['d']) : '' ?>. <?= $Q ? h($Q[4]) : '' ?></p></section><?php endif; ?>
+        <?php else: ?><section class="s-box"><h2>Informazioni</h2><p><?= h($x['n']) ?> è <?= h(preg_match('/^[aeiou]/i', $sub) ? "un'" : 'un ') ?><?= h(mb_strtolower($sub)) ?> <?= $com ? h(prep_a($L['nome'])) . ' (' . h(ZONE[$L['zona']][0]) . ')' : ($L ? 'nel quartiere ' . h($L['nome']) . ' (Napoli, Municipalità ' . $L['mun'] . ')' : 'a Napoli') ?><?= !empty($x['d']) ? ', in ' . h($x['d']) : '' ?>. <?= $L ? h($L['desc']) : '' ?></p></section><?php endif; ?>
 
         <?php if ($ev): ?><section class="s-box"><h2>Eventi e offerte</h2><div class="ev-list">
           <?php foreach ($ev as $e): $t = strtotime($e['f']); ?><div class="ev"><div class="ev-d"><b><?= date('d', $t) ?></b><span><?= ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'][date('n', $t) - 1] ?></span></div><div><h3><?= h($e['ti']) ?></h3><?= $e['h'] ? '<p class="muted">' . icona('clock', 14) . ' ' . h($e['h']) . '</p>' : '' ?><?= $e['tx'] ? '<p>' . h($e['tx']) . '</p>' : '' ?></div></div><?php endforeach; ?>
@@ -87,13 +87,13 @@ cabecera($x['n'] . ' – ' . $sub . ' a ' . $dove . ' | NapoliUp', $desc, url_at
         </section><?php endif; ?>
 
         <?php if (!empty($x['lat'])): ?><section class="s-box"><h2>Dove si trova</h2><div class="mapbox mapbox-s" id="mapScheda" data-lat="<?= h($x['lat']) ?>" data-lon="<?= h($x['lon']) ?>" data-n="<?= h($x['n']) ?>"></div>
-          <p class="muted"><?= !empty($x['d']) ? h($x['d']) . ', ' : '' ?><?= $Q ? h($Q[0]) . ', ' : '' ?>Napoli · <a href="<?= h($maps) ?>" target="_blank" rel="noopener" data-ev="map">Apri in Google Maps →</a></p></section><?php endif; ?>
+          <p class="muted"><?= !empty($x['d']) ? h($x['d']) . ', ' : '' ?><?= $L && !$com ? h($L['nome']) . ', ' : '' ?><?= h($citta) ?> · <a href="<?= h($maps) ?>" target="_blank" rel="noopener" data-ev="map">Apri in Google Maps →</a></p></section><?php endif; ?>
       </div>
 
       <aside class="s-side">
         <section class="s-box s-contact"><h2>Contatti</h2>
           <ul class="c-list">
-            <?php if (!empty($x['d'])): ?><li><?= icona('pin') ?><span><?= h($x['d']) ?><br><small><?= $Q ? h($Q[0]) . ' · ' : '' ?>Napoli</small></span></li><?php endif; ?>
+            <?php if (!empty($x['d'])): ?><li><?= icona('pin') ?><span><?= h($x['d']) ?><br><small><?= $L && !$com ? h($L['nome']) . ' · ' : '' ?><?= h($citta) ?></small></span></li><?php endif; ?>
             <?php if ($tel): ?><li><?= icona('tel') ?><a href="tel:<?= h($tel) ?>" data-ev="tel"><?= h($x['tel']) ?></a></li><?php endif; ?>
             <?php if ($wa): ?><li><?= icona('wa') ?><a href="https://wa.me/<?= h($wa) ?>" target="_blank" rel="noopener" data-ev="wa">Scrivi su WhatsApp</a></li><?php endif; ?>
             <?php if (!empty($x['web'])): ?><li><?= icona('web') ?><a href="<?= h($x['web']) ?>" target="_blank" rel="noopener nofollow" data-ev="web"><?= h(preg_replace('~^https?://(www\.)?~', '', rtrim($x['web'], '/'))) ?></a></li><?php endif; ?>
@@ -118,9 +118,9 @@ cabecera($x['n'] . ' – ' . $sub . ' a ' . $dove . ' | NapoliUp', $desc, url_at
       </aside>
     </div>
 
-    <?php if ($simili): ?><section class="related"><h2>Altri <?= h(mb_strtolower($C[0])) ?> <?= $Q ? 'a ' . h($Q[0]) : 'a Napoli' ?></h2>
+    <?php if ($simili): ?><section class="related"><h2>Altri <?= h(mb_strtolower($C[0])) ?> <?= h($L ? prep_a($L['nome']) : 'a Napoli') ?></h2>
       <div class="grid grid-4"><?php foreach ($simili as $y) echo tarjeta($y, false); ?></div>
-      <p><a class="btn-ghost" href="<?= h($Q ? url_q($x['q'], $x['cat']) : url_cat($x['cat'])) ?>">Vedi tutti →</a></p></section><?php endif; ?>
+      <p><a class="btn-ghost" href="<?= h($L ? url_q($x['q'], $x['cat']) : url_cat($x['cat'])) ?>">Vedi tutti →</a></p></section><?php endif; ?>
   </div>
 </article>
 <?php if ($fotos): ?><script>window.GALLERIA=<?= json_encode(array_values($fotos), JSON_UNESCAPED_SLASHES) ?>;</script><?php endif; ?>

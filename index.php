@@ -15,13 +15,13 @@ $vetrina = array_slice($vetrina, 0, 12);
 $P = piani();
 
 $FAQ = [
-    ['Cos\'è NapoliUp?', 'NapoliUp è la guida a tutte le attività di Napoli: ristoranti, pizzerie, bar, negozi, professionisti, hotel e servizi, organizzati per quartiere e categoria, con mappa, contatti e social.'],
+    ['Cos\'è NapoliUp?', 'NapoliUp è la guida a tutte le attività di Napoli e provincia: ristoranti, pizzerie, bar, negozi, professionisti, hotel e servizi, organizzati per quartiere, comune e categoria, con mappa, contatti e social.'],
     ['Quanto costa inserire la mia attività?', 'La scheda base è gratuita: nome, indirizzo, telefono, una foto e i link social. Con il piano In Vetrina hai fino a 12 foto, menu o listino, eventi e offerte, statistiche e la posizione in cima al tuo quartiere e alla tua categoria.'],
     ['La mia attività è già su NapoliUp: come la gestisco?', 'Apri la tua scheda e premi «È la tua attività? Rivendicala»: crei il tuo accesso all\'Area attività e, dopo una breve verifica, gestisci da solo foto, orari, descrizione e contatti.'],
     ['Da dove vengono i dati delle schede?', 'Le schede non ancora verificate provengono da fonti pubbliche come OpenStreetMap. Le schede con il segno di spunta sono state verificate o sono gestite direttamente dal titolare.'],
   ];
 cabecera('NapoliUp – Tutte le attività di Napoli, quartiere per quartiere',
-  'Ristoranti, pizzerie, bar, negozi, B&B e servizi di Napoli in un\'unica guida: cerca per quartiere e categoria, guarda la mappa e contatta le attività in un clic.',
+  'Ristoranti, pizzerie, bar, negozi, B&B e servizi di Napoli e provincia in un\'unica guida: cerca per quartiere, comune e categoria, guarda la mappa e contatta le attività in un clic.',
   '/', jsonld(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]], $FAQ)]),
   ['body' => 'home']);
 ?>
@@ -36,20 +36,20 @@ cabecera('NapoliUp – Tutte le attività di Napoli, quartiere per quartiere',
     <path class="sk-line sk-w" d="M60 258q30-10 60 0t60 0 60 0 60 0M820 272q30-10 60 0t60 0 60 0M1180 256q30-10 60 0t60 0"/>
   </svg>
   <div class="hero-in">
-    <p class="eyebrow">La guida alle attività di Napoli</p>
+    <p class="eyebrow">La guida alle attività di Napoli e provincia</p>
     <h1>Tutta Napoli,<br><span class="rot" aria-live="polite" data-rot='["quartiere dopo quartiere","pizzeria dopo pizzeria","caffè dopo caffè","bottega dopo bottega","vicolo dopo vicolo"]'>quartiere dopo quartiere</span></h1>
     <p class="lead">Ristoranti, pizzerie, bar, negozi, professionisti e posti dove dormire, con mappa, orari, social e contatti diretti.</p>
     <form class="hero-search" action="/cerca/" method="get" role="search">
       <label class="hs-f hs-q"><span>Cosa cerchi</span><input name="s" type="search" placeholder="Pizza fritta, barbiere, sfogliatella…" autocomplete="off"></label>
       <label class="hs-f"><span>Categoria</span><select name="cat"><option value="">Tutte</option><?php foreach (CATEGORIE as $k => $c) echo '<option value="' . $k . '">' . h($c[0]) . '</option>'; ?></select></label>
-      <label class="hs-f"><span>Quartiere</span><select name="q"><option value="">Tutta Napoli</option><?php $qs = QUARTIERI; uasort($qs, fn($a, $b) => strcmp($a[0], $b[0])); foreach ($qs as $k => $q) echo '<option value="' . $k . '">' . h($q[0]) . '</option>'; ?></select></label>
+      <label class="hs-f"><span>Dove</span><select name="q"><option value="">Napoli e provincia</option><?= luoghi_options() ?></select></label>
       <button class="btn btn-lg" type="submit"><?= icona('search', 20) ?> Cerca</button>
     </form>
     <div class="hero-quick">
       <a href="<?= url_cat('pizzerie') ?>">🍕 Pizzerie</a><a href="<?= url_cat('pasticcerie-gelaterie') ?>">🥐 Sfogliatelle e babà</a><a href="<?= url_q('chiaia', 'pub-locali') ?>">🍸 Aperitivo a Chiaia</a><a href="<?= url_cat('hotel') ?>">🛏️ Dove dormire</a>
       <button type="button" class="chip-near" data-vicino><?= icona('pin', 15) ?> Vicino a me</button>
     </div>
-    <div class="hero-stats"><div><b data-count="<?= $tot ?>"><?= num($tot) ?></b><span>attività</span></div><div><b data-count="31">31</b><span>quartieri</span></div><div><b data-count="14">14</b><span>categorie</span></div></div>
+    <div class="hero-stats"><div><b data-count="<?= $tot ?>"><?= num($tot) ?></b><span>attività</span></div><div><b data-count="31">31</b><span>quartieri</span></div><div><b data-count="91">91</b><span>comuni</span></div><div><b data-count="14">14</b><span>categorie</span></div></div>
   </div>
 </section>
 <div class="marquee" aria-hidden="true"><div class="mq-track"><?php $mq = ['Pizza a portafoglio', 'Sfogliatella riccia', 'Caffè sospeso', 'Presepi di San Gregorio Armeno', 'Lungomare Caracciolo', 'Babà al rum', 'Cuoppo di frittura', 'Botteghe artigiane', 'Spaccanapoli', 'Tramonto a Posillipo', 'Pastiera', 'Sartoria napoletana'];
@@ -81,6 +81,18 @@ cabecera('NapoliUp – Tutte le attività di Napoli, quartiere per quartiere',
   foreach ($perMun as $m => $lista): ?>
     <div class="q-mun"><h3><span>Municipalità <?= $m ?></span></h3>
       <?php foreach ($lista as $k => $q): ?><a href="<?= url_q($k) ?>"><b><?= h($q[0]) ?></b><small><?= num($perQ[$k] ?? 0) ?></small></a><?php endforeach; ?>
+    </div>
+  <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="sec sec-tint" id="provincia">
+  <div class="sec-h row"><div><p class="eyebrow">Napoli e provincia</p><h2>Oltre la città, comune per comune</h2><p>Dai Campi Flegrei alla Penisola Sorrentina, dal Vesuvio all'agro nolano fino alle isole: le attività dei 91 comuni della provincia, zona per zona.</p></div><a class="btn-ghost" href="/provincia/">Tutti i comuni →</a></div>
+  <div class="q-grid">
+  <?php foreach (ZONE as $z => $Z): $lc = comuni_di_zona($z); uksort($lc, fn($a, $b) => (in_array($b, COMUNI_PRIMI, true) <=> in_array($a, COMUNI_PRIMI, true)) ?: (($perQ[$b] ?? 0) <=> ($perQ[$a] ?? 0)) ?: strcmp(COMUNI[$a][0], COMUNI[$b][0])); ?>
+    <div class="q-mun"><h3><a class="z-link" href="<?= url_zona($z) ?>"><?= h($Z[0]) ?></a></h3>
+      <?php foreach (array_slice($lc, 0, 4, true) as $k => $c): ?><a href="<?= url_q($k) ?>"><b><?= h($c[0]) ?></b><small><?= ($perQ[$k] ?? 0) ? num($perQ[$k]) : 'presto' ?></small></a><?php endforeach; ?>
+      <?php if (count($lc) > 4): ?><a href="<?= url_zona($z) ?>"><b class="muted">+ altri <?= count($lc) - 4 ?> comuni</b><small>→</small></a><?php endif; ?>
     </div>
   <?php endforeach; ?>
   </div>

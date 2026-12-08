@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $s = ['n' => $c('nome', 120), 'cat' => $c('cat', 30), 'q' => $c('q', 40), 'd' => $c('indirizzo', 160), 'tel' => $c('telefono', 40), 'wa' => $c('whatsapp', 40),
     'web' => $c('web'), 'fb' => $c('facebook'), 'ig' => $c('instagram'), 'tt' => $c('tiktok'), 'contatto' => $c('contatto', 80), 'interesse' => $c('interesse', 10), 'note' => $c('note', 1000)];
   if (!csrf_ok()) $err = 'La sessione è scaduta: ricarica la pagina e riprova.';
-  elseif (!$s['n'] || !isset(CATEGORIE[$s['cat']]) || !isset(QUARTIERI[$s['q']]) || !$s['d'] || !$s['contatto'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['privacy'])) $err = 'Compila tutti i campi obbligatori e accetta l\'informativa privacy.';
+  elseif (!$s['n'] || !isset(CATEGORIE[$s['cat']]) || !is_luogo($s['q']) || !$s['d'] || !$s['contatto'] || !filter_var($email, FILTER_VALIDATE_EMAIL) || empty($_POST['privacy'])) $err = 'Compila tutti i campi obbligatori e accetta l\'informativa privacy.';
   elseif (strlen($pw) < 8 || $pw !== ($_POST['pw2'] ?? '')) $err = 'La password deve avere almeno 8 caratteri e le due password devono coincidere.';
   else {
     [$bloq, $marcar] = freno('registro', 5, 3600);
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       modifica_tit(function (&$t) use ($id, $nuovo) { $t[$id] = $nuovo; });
       $to = cfg('email_notifiche', '');
       if ($to) enviar_mail($to, 'Nuova attività su NapoliUp: ' . $s['n'],
-        "Nuova registrazione su NapoliUp\n\nAttività: {$s['n']} (" . CATEGORIE[$s['cat']][0] . ', ' . QUARTIERI[$s['q']][0] . ")\nIndirizzo: {$s['d']}\nReferente: {$s['contatto']}\nEmail: $email\nTelefono: {$s['tel']}\nInteresse: {$s['interesse']}\n"
+        "Nuova registrazione su NapoliUp\n\nAttività: {$s['n']} (" . CATEGORIE[$s['cat']][0] . ', ' . quartiere_nome($s['q']) . ")\nIndirizzo: {$s['d']}\nReferente: {$s['contatto']}\nEmail: $email\nTelefono: {$s['tel']}\nInteresse: {$s['interesse']}\n"
         . ($R ? "Rivendica la scheda: {$R['n']} ({$R['id']})\n" : '') . ($s['note'] ? "Note: {$s['note']}\n" : '') . "\nApprova da " . SITE . '/admin.php', $email);
       session_regenerate_id(true); $_SESSION['tit'] = $id;
       header('Location: /area/?nuovo=1'); exit;
@@ -69,7 +69,7 @@ cabecera(($R ? 'Rivendica ' . $R['n'] : 'Aggiungi la tua attività') . ' | Napol
       <label>Nome dell'attività *<input name="nome" required maxlength="120" value="<?= $v('nome', $R['n'] ?? '') ?>"></label>
       <div class="row">
         <label>Categoria *<select name="cat" required><option value="">Scegli…</option><?php $sc = $_POST['cat'] ?? ($R['cat'] ?? ''); foreach (CATEGORIE as $k => $c) echo '<option value="' . $k . '"' . ($k === $sc ? ' selected' : '') . '>' . h($c[0]) . '</option>'; ?></select></label>
-        <label>Quartiere *<select name="q" required><option value="">Scegli…</option><?php $sq = $_POST['q'] ?? ($R['q'] ?? ''); $qq = QUARTIERI; uasort($qq, fn($a, $b) => strcmp($a[0], $b[0])); foreach ($qq as $k => $x) echo '<option value="' . $k . '"' . ($k === $sq ? ' selected' : '') . '>' . h($x[0]) . '</option>'; ?></select></label>
+        <label>Quartiere o comune *<select name="q" required><option value="">Scegli…</option><?= luoghi_options((string)($_POST['q'] ?? ($R['q'] ?? ''))) ?></select></label>
       </div>
       <label>Indirizzo *<input name="indirizzo" required maxlength="160" placeholder="Via Toledo, 120" value="<?= $v('indirizzo', $R['d'] ?? '') ?>"></label>
       <div class="row">

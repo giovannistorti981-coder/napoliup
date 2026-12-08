@@ -144,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       if (!$pubblicata) {
         $S['n'] = limpiar($_POST['n'] ?? $S['n'], 120) ?: $S['n'];
         if (isset(CATEGORIE[$_POST['cat'] ?? ''])) $S['cat'] = $_POST['cat'];
-        if (isset(QUARTIERI[$_POST['q'] ?? ''])) $S['q'] = $_POST['q'];
+        if (is_luogo($_POST['q'] ?? '')) $S['q'] = $_POST['q'];
       }
     } elseif ($a === 'orari') {
       $S['hor'] = [];
@@ -224,7 +224,7 @@ $linkUp = $waVend ? 'https://wa.me/' . $waVend . '?text=' . rawurlencode('Ciao, 
 pagina('La mia attività', function () use ($me, $F, $pubblicata, $plan, $pk, $cs, $hor, $fotos, $menu, $ev, $msg, $st, $linkUp) { ?>
 <section class="area">
   <div class="a-top">
-    <div><p class="eyebrow">Area attività</p><h1>Ciao, <?= h(explode(' ', $me['contatto'])[0]) ?></h1><p class="muted"><?= h($F['n']) ?> · <?= h(QUARTIERI[$F['q'] ?? '']['0'] ?? '') ?></p></div>
+    <div><p class="eyebrow">Area attività</p><h1>Ciao, <?= h(explode(' ', $me['contatto'])[0]) ?></h1><p class="muted"><?= h($F['n']) ?> · <?= h(quartiere_nome($F['q'] ?? '')) ?></p></div>
     <div class="a-acc"><?php if ($pubblicata): ?><a class="btn" href="<?= h(url_att($F)) ?>" target="_blank">Vedi la mia scheda ↗</a><?php endif; ?><a class="btn-ghost" href="/area/?esci=1">Esci</a></div>
   </div>
   <?php if ($msg) echo '<div class="msg ok">' . h($msg) . '</div>'; ?>
@@ -244,7 +244,7 @@ pagina('La mia attività', function () use ($me, $F, $pubblicata, $plan, $pk, $c
     <form class="form" method="post"><?= nascosto('dati', $cs) ?>
       <?php if (!$pubblicata): ?>
       <label>Nome dell'attività<input name="n" value="<?= h($F['n']) ?>" maxlength="120" required></label>
-      <div class="row"><label>Categoria<select name="cat"><?= opzioni(CATEGORIE, $F['cat'] ?? '') ?></select></label><label>Quartiere<select name="q"><?= opzioni(QUARTIERI, $F['q'] ?? '') ?></select></label></div>
+      <div class="row"><label>Categoria<select name="cat"><?= opzioni(CATEGORIE, $F['cat'] ?? '') ?></select></label><label>Quartiere o comune<select name="q"><?= luoghi_options($F['q'] ?? '') ?></select></label></div>
       <?php else: ?><p class="muted">Per cambiare nome, categoria o quartiere scrivici: li aggiorniamo noi dopo una verifica.</p><?php endif; ?>
       <div class="row"><label>Indirizzo<input name="d" value="<?= h($F['d'] ?? '') ?>" maxlength="160"></label><label class="w-s">CAP<input name="cap" value="<?= h($F['cap'] ?? '') ?>" maxlength="10" inputmode="numeric"></label></div>
       <div class="row"><label>Telefono<input name="tel" value="<?= h($F['tel'] ?? '') ?>" maxlength="40" inputmode="tel"></label><label>WhatsApp (pulsante per i clienti)<input name="wa" value="<?= h($F['wa'] ?? '') ?>" maxlength="40" inputmode="tel" placeholder="+39 3…"></label></div>

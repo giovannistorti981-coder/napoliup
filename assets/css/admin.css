@@ -58,3 +58,10 @@
 .urg{color:var(--err)}
 .pro-f textarea{width:100%;border:1px solid var(--line-2);border-radius:10px;padding:.6rem;font:inherit;margin-bottom:.5rem}
 @media (max-width:900px){.pro-adm{grid-template-columns:1fr}}
+/* comuni della provincia */
+.com-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:14px}
+.com-grid fieldset{border:1px solid #dfe6ee;border-radius:12px;padding:10px 12px;margin:0}
+.com-grid legend{font-weight:700;padding:0 6px}
+.com-grid legend a{font-weight:400;margin-left:6px}
+.com-grid .chk{display:flex;gap:6px;align-items:baseline;margin:3px 0;font-weight:400}
+.com-grid .chk small{margin-left:auto;white-space:nowrap}

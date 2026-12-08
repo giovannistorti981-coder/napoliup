@@ -340,7 +340,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .foot-soc{display:flex;gap:.5rem}
 .foot-soc a{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08);color:#fff}
 .foot-soc a:hover{background:var(--tomato)}
-.foot-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem}
+.foot-cols{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5rem}
+@media (max-width:1000px){.foot-cols{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.foot-cols{grid-template-columns:1fr 1fr}}
 .foot h3{color:#fff;font:700 .78rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;margin-bottom:1rem}
 .foot-cols a{display:block;color:rgba(255,255,255,.72);text-decoration:none;padding:.22rem 0}
@@ -509,3 +510,27 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ban-es-in em{font-style:normal;flex:none;background:#fff;color:#111;font-weight:700;border-radius:999px;padding:.65rem 1.2rem;font-size:.9rem}
 .ban-es-in small{position:absolute;right:12px;bottom:6px;font-size:.62rem;opacity:.7}
 @media (max-width:640px){.ban-es-in{flex-direction:column;align-items:flex-start}}
+/* Napoli e provincia */
+.q-mun h3 a.z-link{color:inherit;text-decoration:none;display:inline;padding:0;border:0}
+.q-mun h3 a.z-link:hover{color:var(--ink)}
+.q-mun .z-desc{font-size:.85rem;color:var(--muted);margin:-.2rem 0 .5rem}
+.q-mun a small.z0{opacity:.6}
+.prov-cta{margin-top:1.4rem;text-align:center}
+/* mappa: vai a + vicino a me */
+.map-body{flex:1;display:flex;position:relative;min-height:0}
+.map-go select{border:1px solid var(--line);border-radius:999px;padding:.4rem .8rem;font:inherit;font-size:.9rem;background:#fff;max-width:220px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.near{width:320px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.near[hidden]{display:none}
+.near-h{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem .4rem}
+.near-x{border:0;background:none;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--muted)}
+.near-r{padding:0 1rem;flex-wrap:wrap}
+.near-n{padding:.5rem 1rem;margin:0;font-size:.85rem}
+.near-l{list-style:none;margin:0;padding:0 .5rem 1rem;overflow-y:auto;flex:1}
+.near-l a{display:flex;gap:.6rem;align-items:center;padding:.5rem;border-radius:10px;text-decoration:none;color:var(--ink)}
+.near-l a:hover{background:var(--bg)}
+.near-l i{font-style:normal;font-size:1.2rem}
+.near-l span{display:flex;flex-direction:column;min-width:0}
+.near-l b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.near-l small{color:var(--muted)}
+@media (max-width:760px){.map-body{flex-direction:column}.near{width:auto;height:42%;border-left:0;border-top:1px solid var(--line)}.map-go select{max-width:160px}}

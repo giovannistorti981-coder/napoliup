@@ -72,7 +72,15 @@ $demo = [
   ['lampara', 'Lampàra', 'Cocktail bar · Chiaia', 'Tema scuro ed elegante: locali, bar, ristoranti', 'scuro'],
   ['sorella-luna', 'Sorella Luna', 'Pasticceria · San Lorenzo', 'Tema chiaro e caldo: botteghe, pasticcerie, negozi', 'chiaro'],
 ];
-$APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => array_column(KIT, 0)];
+// zona assegnata dal pannello (testo libero): se corrisponde a una zona, a un comune o a un quartiere, la rubrica parte già filtrata
+$area = [];
+foreach (array_map('trim', explode(',', (string)($P['zona'] ?? ''))) as $t) {
+  $k = slugify($t); if (!$k) continue;
+  if ($k === 'napoli' || $k === 'napoli-citta') { $area = ['z' => 'napoli']; break; }
+  foreach (ZONE as $zk => $Z) if ($k === $zk || $k === slugify($Z[0])) { $area = ['z' => $zk]; break 2; }
+  if (is_luogo($k)) { $area = ['q' => $k]; break; }
+}
+$APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => array_column(KIT, 0), 'area' => $area ?: null];
 ?>
 <body class="pa">
 <div class="pa-shell">
@@ -101,7 +109,7 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
       <div class="find-r" data-find-r></div>
       <div class="tiles">
         <a class="tile t-kit" href="#kit"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg></span><b>Merchandising</b><span>Promo in corso, volantino, brochure, vetrofania e moduli</span></a>
-        <a class="tile t-rub" href="#rubrica"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg></span><b>Rubrica attività</b><span>Tutte le attività di Napoli, da chiamare con un tocco</span></a>
+        <a class="tile t-rub" href="#rubrica"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M19 2H6a2 2 0 0 0-2 2v2H2v2h2v3H2v2h2v3H2v2h2v2a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-6.5 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM17 17H8v-.8c0-1.9 3-2.7 4.5-2.7s4.5.8 4.5 2.7v.8z"/></svg></span><b>Rubrica attività</b><span>Tutte le attività di Napoli e provincia, da chiamare con un tocco</span></a>
         <a class="tile t-sup" href="#supporto"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg></span><b>Supporto</b><span>Scrivi a NapoliUp o chiedi altri materiali</span><b class="badge" data-badge hidden></b></a>
         <a class="tile t-vet" href="#vetrine"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg></span><b>Vetrine demo</b><span>Mostra al cliente come sarà la sua pagina In Vetrina</span></a>
         <a class="tile t-ban" href="#banner"><span class="t-ico"><svg viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7h14v4H5z"/></svg></span><b>Demo con banner</b><span>La home di NapoliUp e le vetrine con un banner sponsorizzato</span></a>
@@ -140,7 +148,8 @@ $APP = ['csrf' => $_SESSION['csrf'], 'nome' => $nome1, 'wa' => $wa, 'kit' => arr
       <header class="vh vh-row"><div><h1>Rubrica attività</h1><p class="muted" data-rub-info>Caricamento della rubrica…</p></div></header>
       <form class="rub-f" data-rub-f onsubmit="return false">
         <input type="search" name="s" placeholder="Nome, via o tipo di attività…" autocomplete="off" aria-label="Cerca nella rubrica">
-        <select name="q" aria-label="Quartiere"><option value="">Tutti i quartieri</option></select>
+        <select name="z" aria-label="Zona"><option value="">Napoli e provincia</option></select>
+        <select name="q" aria-label="Quartiere o comune"><option value="">Tutti i quartieri e comuni</option></select>
         <select name="c" aria-label="Categoria"><option value="">Tutte le categorie</option></select>
         <select name="st" aria-label="Stato"><option value="">Tutte</option><option value="0">Da rivendicare</option><option value="1">Rivendicate</option><option value="2">In Vetrina</option></select>
         <label class="chk"><input type="checkbox" name="tel" value="1" checked> Solo con telefono</label>
