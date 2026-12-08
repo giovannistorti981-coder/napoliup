@@ -144,11 +144,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = $_POST['id'] ?? '';
     $msg = modifica_attivita(function (&$d) use ($a, $id) {
       if ($a === 'nuova') {
-        $n = ['n' => limpiar($_POST['n'] ?? '', 120), 'cat' => isset(CATEGORIE[$_POST['cat'] ?? '']) ? $_POST['cat'] : 'servizi', 'q' => isset(QUARTIERI[$_POST['q'] ?? '']) ? $_POST['q'] : 'san-lorenzo',
+        $n = ['n' => limpiar($_POST['n'] ?? '', 120), 'cat' => isset(CATEGORIE[$_POST['cat'] ?? '']) ? $_POST['cat'] : 'servizi', 'q' => is_luogo($_POST['q'] ?? '') ? $_POST['q'] : 'san-lorenzo',
           'sub' => limpiar($_POST['sub'] ?? '', 60), 'd' => limpiar($_POST['d'] ?? '', 160), 'tel' => limpiar($_POST['tel'] ?? '', 40), 'web' => limpiar($_POST['web'] ?? '', 200), 'v' => !empty($_POST['v']), 'dest' => false, 'man' => 1, 'act' => date('c')];
         if (!$n['n']) return 'Inserisci almeno il nome.';
         if (!$n['sub']) $n['sub'] = CATEGORIE[$n['cat']][0];
-        $n['id'] = nuevo_id($d, $n['n'] . '-' . QUARTIERI[$n['q']][0]);
+        $n['id'] = nuevo_id($d, $n['n'] . '-' . quartiere_nome($n['q']));
         if ($g = geocodifica($n)) { $n['lat'] = $g[0]; $n['lon'] = $g[1]; }
         $d[] = $n; return 'Aggiunta: ' . $n['n'] . (!empty($n['lat']) ? '' : ' (posizione sulla mappa non trovata)');
       }
@@ -170,7 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach (['fb', 'ig', 'tt'] as $k) $d[$i][$k] = social_limpio($k, $_POST[$k] ?? '');
         if ($d[$i]['web'] && !preg_match('~^https?://~i', $d[$i]['web'])) $d[$i]['web'] = 'https://' . $d[$i]['web'];
         if (isset(CATEGORIE[$_POST['cat'] ?? ''])) $d[$i]['cat'] = $_POST['cat'];
-        if (isset(QUARTIERI[$_POST['q'] ?? ''])) $d[$i]['q'] = $_POST['q'];
+        if (is_luogo($_POST['q'] ?? '')) $d[$i]['q'] = $_POST['q'];
         if (!empty($_FILES['foto']['tmp_name']) && ($r = subir_imagen($_FILES['foto'], $d[$i]['id']))) { $d[$i]['fotos'] = $d[$i]['fotos'] ?? []; array_unshift($d[$i]['fotos'], $r); }
         if (!empty($_POST['regeo']) && ($g = geocodifica($d[$i]))) { $d[$i]['lat'] = $g[0]; $d[$i]['lon'] = $g[1]; }
         $d[$i]['man'] = 1; $d[$i]['act'] = date('c');
@@ -197,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $b['dal'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['dal'] ?? '') ? $_POST['dal'] : '';
         $b['al'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['al'] ?? '') ? $_POST['al'] : '';
         $b['cat'] = array_values(array_intersect((array)($_POST['bcat'] ?? []), array_keys(CATEGORIE)));
-        $b['q'] = array_values(array_intersect((array)($_POST['bq'] ?? []), array_keys(QUARTIERI)));
+        $b['q'] = array_values(array_intersect((array)($_POST['bq'] ?? []), array_keys(luoghi_menu())));
         $b['prezzo'] = limpiar($_POST['prezzo'] ?? '', 40);
         foreach (['img' => 'img', 'img_m' => 'img_m'] as $campo => $f) if (!empty($_FILES[$f]['tmp_name'])) {
           if ($r = subir_imagen($_FILES[$f], 'banner', 2400)) { borrar_archivo($b[$campo] ?? ''); $b[$campo] = $r; } else return 'Immagine non valida: usa JPG, PNG o WEBP fino a 8 MB.';
@@ -265,6 +265,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       });
     }
   }
+  // -- comuni della provincia da importare
+  elseif ($a === 'comuni') {
+    $sel = array_values(array_filter((array)($_POST['com'] ?? []), 'is_comune'));
+    json_scrivi(PRIV . '/comuni_attivi.json', $sel);
+    $msg = count($sel) . ' comuni attivi ✔ L\'importazione automatica carica quelli nuovi, uno ogni 5 minuti.';
+  }
+  elseif ($a === 'comune_ora') {
+    $c = $_POST['c'] ?? '';
+    if (is_comune($c)) {
+      @set_time_limit(300); ignore_user_abort(true);
+      try { [$nn, $aa, $ee] = osm_importa_comune($c); $msg = COMUNI[$c][0] . ": $nn nuove, $aa aggiornate ($ee elementi da OpenStreetMap)."; }
+      catch (Throwable $ex) { $msg = COMUNI[$c][0] . ': ' . $ex->getMessage(); }
+    }
+  }
   // -- impostazioni
   elseif ($a === 'imp') {
     $imp = [];
@@ -306,7 +320,7 @@ adm_testa('Pannello');
   <div><b><?= count(pro_tutti()) ?></b>promoter<?= $nPro ? ' <em>' . $nPro . ' messaggi nuovi</em>' : '' ?><?= $nRich ? ' <em>' . $nRich . ' richieste aperte</em>' : '' ?></div>
 </div>
 <nav class="tabs">
-  <?php foreach (['titolari' => 'Titolari' . ($nAttesa ? " ($nAttesa)" : ''), 'promoter' => 'Promoter' . ($nPro ? " ($nPro)" : ''), 'banner' => 'Banner', 'attivita' => 'Attività', 'import' => 'Importa da OpenStreetMap', 'imp' => 'Impostazioni'] as $k => $l) echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>'; ?>
+  <?php foreach (['titolari' => 'Titolari' . ($nAttesa ? " ($nAttesa)" : ''), 'promoter' => 'Promoter' . ($nPro ? " ($nPro)" : ''), 'banner' => 'Banner', 'attivita' => 'Attività', 'import' => 'Importa e comuni', 'imp' => 'Impostazioni'] as $k => $l) echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>'; ?>
 </nav>
 
 <?php if ($tab === 'titolari'):
@@ -355,7 +369,7 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
   <div class="row"><label>Posizione<select name="pos"><?php foreach (POS_BANNER as $k => $p) echo '<option value="' . $k . '"' . (($ed['pos'] ?? '') === $k ? ' selected' : '') . '>' . h($p[0]) . ' – ' . h($p[1]) . '</option>'; ?></select></label>
     <label>Dal<input type="date" name="dal" value="<?= h($ed['dal'] ?? '') ?>"></label><label>Al<input type="date" name="al" value="<?= h($ed['al'] ?? '') ?>"></label></div>
   <div class="row"><label>Solo in queste categorie (facoltativo, Ctrl per più scelte)<select name="bcat[]" multiple size="5"><?= opts(CATEGORIE, $ed['cat'] ?? [], true) ?></select></label>
-    <label>Solo in questi quartieri (facoltativo)<select name="bq[]" multiple size="5"><?= opts(QUARTIERI, $ed['q'] ?? [], true) ?></select></label></div>
+    <label>Solo in questi quartieri o comuni (facoltativo)<select name="bq[]" multiple size="5"><?= opts(luoghi_menu(), $ed['q'] ?? [], true) ?></select></label></div>
   <div class="row"><label>Immagine desktop <?= $ed ? '(lascia vuoto per non cambiarla)' : '*' ?><input type="file" name="img" accept="image/*" <?= $ed ? '' : 'required' ?>></label><label>Immagine mobile (facoltativa, verticale o quadrata)<input type="file" name="img_m" accept="image/*"></label></div>
   <div class="row2"><button class="btn">Salva banner</button><?php if ($ed): ?><a class="btn-ghost" href="?tab=banner">Annulla</a><?php endif; ?></div>
 </form>
@@ -363,21 +377,21 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
 
 <?php elseif ($tab === 'attivita'):
   $s = limpiar($_GET['s'] ?? '', 80); $fc = $_GET['fc'] ?? ''; $fq = $_GET['fq'] ?? ''; $fs = $_GET['fs'] ?? '';
-  $l = filtra($d, ['s' => $s, 'cat' => isset(CATEGORIE[$fc]) ? $fc : '', 'q' => isset(QUARTIERI[$fq]) ? $fq : '']);
+  $l = filtra($d, ['s' => $s, 'cat' => isset(CATEGORIE[$fc]) ? $fc : '', 'q' => is_luogo($fq) ? $fq : '']);
   if ($fs === 'v') $l = array_filter($l, fn($x) => !empty($x['v'])); elseif ($fs === 'dest') $l = array_filter($l, fn($x) => !empty($x['dest']));
   elseif ($fs === 'own') $l = array_filter($l, fn($x) => !empty($x['own'])); elseif ($fs === 'nogeo') $l = array_filter($l, fn($x) => empty($x['lat']));
   $l = ordenar($l); $pg = max(1, (int)($_GET['p'] ?? 1)); $tot = count($l); $vis = array_slice($l, ($pg - 1) * 50, 50);
   $senzaGeo = count(array_filter($d, fn($x) => empty($x['lat']) || !empty($x['_geo']))); ?>
 <section><h2>Attività</h2>
 <form class="row2 box" method="get"><input type="hidden" name="tab" value="attivita"><input name="s" value="<?= h($s) ?>" placeholder="Cerca nome, via, tipo…">
-<select name="fc"><option value="">Tutte le categorie</option><?= opts(CATEGORIE, $fc) ?></select><select name="fq"><option value="">Tutti i quartieri</option><?= opts(QUARTIERI, $fq) ?></select>
+<select name="fc"><option value="">Tutte le categorie</option><?= opts(CATEGORIE, $fc) ?></select><select name="fq"><option value="">Tutti i quartieri e comuni</option><?= opts(luoghi_menu(), $fq) ?></select>
 <select name="fs"><option value="">Tutte</option><?php foreach (['v' => 'Verificate', 'dest' => 'In vetrina', 'own' => 'Con titolare', 'nogeo' => 'Senza mappa'] as $k => $v) echo '<option value="' . $k . '"' . ($fs === $k ? ' selected' : '') . '>' . $v . '</option>'; ?></select><button class="ok">Filtra</button> <span class="muted"><?= num($tot) ?> risultati</span></form>
 <?php if ($senzaGeo): ?><form method="post" class="row2 box"><?= $hid('geo') ?><span><?= $senzaGeo ?> attività non sono ancora sulla mappa.</span><button class="ok">📍 Posiziona sulla mappa (circa 15 per volta)</button></form><?php endif; ?>
 <div class="tbl"><table><tr><th>Attività</th><th>Quartiere</th><th>Stato</th></tr>
 <?php foreach ($vis as $x): $rid = 'r-' . $x['id']; ?>
 <tr id="<?= h($rid) ?>"><td><b><?= h($x['n']) ?></b> <small class="muted"><?= h($x['sub'] ?? '') ?></small><br><small><?= h($x['d'] ?? '') ?><?= !empty($x['own']) ? ' · 👤 con titolare' : '' ?><?= !empty($x['osm']) ? ' · OSM' : '' ?></small> · <a href="<?= h(url_att($x)) ?>" target="_blank">apri ↗</a>
 <details><summary>modifica</summary><form method="post" class="ed" enctype="multipart/form-data"><?= $hid('modifica', '<input type="hidden" name="id" value="' . h($x['id']) . '"><input type="hidden" name="ancla" value="' . h($rid) . '"><input type="hidden" name="ret_s" value="' . h($s) . '"><input type="hidden" name="ret_p" value="' . $pg . '">') ?>
-<label>Nome<input name="n" value="<?= h($x['n']) ?>"></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, $x['cat']) ?></select></label><label>Tipo<input name="sub" value="<?= h($x['sub'] ?? '') ?>"></label><label>Quartiere<select name="q"><?= opts(QUARTIERI, $x['q'] ?? '') ?></select></label>
+<label>Nome<input name="n" value="<?= h($x['n']) ?>"></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, $x['cat']) ?></select></label><label>Tipo<input name="sub" value="<?= h($x['sub'] ?? '') ?>"></label><label>Quartiere / comune<select name="q"><?= opts(luoghi_menu(), $x['q'] ?? '') ?></select></label>
 <label>Indirizzo<input name="d" value="<?= h($x['d'] ?? '') ?>"></label><label>CAP<input name="cap" value="<?= h($x['cap'] ?? '') ?>"></label><label>Telefono<input name="tel" value="<?= h($x['tel'] ?? '') ?>"></label><label>WhatsApp<input name="wa" value="<?= h($x['wa'] ?? '') ?>"></label>
 <label>Sito<input name="web" value="<?= h($x['web'] ?? '') ?>"></label><label>Email<input name="email" value="<?= h($x['email'] ?? '') ?>"></label><label>Instagram<input name="ig" value="<?= h($x['ig'] ?? '') ?>"></label><label>Facebook<input name="fb" value="<?= h($x['fb'] ?? '') ?>"></label><label>TikTok<input name="tt" value="<?= h($x['tt'] ?? '') ?>"></label>
 <label>Parole chiave<input name="tag" value="<?= h($x['tag'] ?? '') ?>"></label><label class="full">Descrizione<textarea name="desc" rows="3"><?= h($x['desc'] ?? '') ?></textarea></label><label>Nuova foto di copertina<input type="file" name="foto" accept="image/*"></label>
@@ -389,7 +403,7 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
 <?php if ($tot > 50) { echo '<nav class="pag">'; for ($k = 1; $k <= ceil($tot / 50); $k++) echo $k === $pg ? '<b>' . $k . '</b>' : '<a href="?' . h(http_build_query(['tab' => 'attivita', 's' => $s, 'fc' => $fc, 'fq' => $fq, 'fs' => $fs, 'p' => $k])) . '">' . $k . '</a>'; echo '</nav>'; } ?>
 <h3>Aggiungi un'attività a mano</h3>
 <form method="post" class="form box"><?= $hid('nuova') ?>
-<div class="row"><label>Nome *<input name="n" required></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, 'ristoranti') ?></select></label><label>Tipo (es. Trattoria)<input name="sub"></label><label>Quartiere<select name="q"><?= opts(QUARTIERI, 'san-lorenzo') ?></select></label></div>
+<div class="row"><label>Nome *<input name="n" required></label><label>Categoria<select name="cat"><?= opts(CATEGORIE, 'ristoranti') ?></select></label><label>Tipo (es. Trattoria)<input name="sub"></label><label>Quartiere / comune<select name="q"><?= opts(luoghi_menu(), 'san-lorenzo') ?></select></label></div>
 <div class="row"><label>Indirizzo<input name="d" placeholder="Via dei Tribunali, 32"></label><label>Telefono<input name="tel"></label><label>Sito o Instagram<input name="web"></label><label class="inl"><input type="checkbox" name="v" value="1" checked> verificata</label></div>
 <button class="btn">Aggiungi</button></form>
 </section>
@@ -398,9 +412,33 @@ foreach ($B as $b): $s = $BS[$b['id']] ?? []; $imp = $s['i'] ?? 0; $cl = $s['c']
 <section><h2>Importa le attività di Napoli da OpenStreetMap</h2>
 <p>Scarica ristoranti, pizzerie, bar, negozi, professionisti, hotel e servizi di <b>tutti i quartieri di Napoli</b> dalla mappa aperta OpenStreetMap (licenza ODbL, citata nel footer). Le schede importate risultano <b>«da verificare»</b> finché un titolare non le rivendica o non le verifichi tu.</p>
 <ul class="muted"><li>Puoi ripetere l'importazione quando vuoi per aggiornare i dati: le schede con titolare o modificate a mano non vengono sovrascritte, si completano solo i campi vuoti.</li><li>Ci vogliono alcuni minuti: lascia la pagina aperta fino alla fine.</li></ul>
-<?php if ($osmU) echo '<p class="muted">Ultima importazione: ' . h(date('d/m/Y H:i', strtotime($osmU['data']))) . ' (' . (int)$osmU['step'] . ' di ' . (int)$osmU['tot'] . ' zone)</p>'; ?>
+<?php if ($osmU) echo '<p class="muted">Ultima importazione: ' . h(date('d/m/Y H:i', strtotime($osmU['data']))) . (!empty($osmU['comune']) ? ' (' . h($osmU['comune']) . ')' : ' (' . (int)$osmU['step'] . ' di ' . (int)$osmU['tot'] . ' zone)') . '</p>'; ?>
 <button class="btn btn-lg" id="osmGo" data-csrf="<?= $C ?>">Avvia l'importazione</button>
 <div id="osmLog" class="osm-log" hidden></div>
+</section>
+<?php $CA = comuni_attivi(); $CS = json_leggi(PRIV . '/osm_comuni_stato.json'); $perCom = conteggi($d, 'q'); ?>
+<section class="mt"><h2>Napoli e provincia: comuni da importare</h2>
+<p>Spunta i comuni di cui vuoi caricare le attività. L'importazione automatica (cron ogni 5 minuti) carica <b>prima i comuni nuovi</b>, uno per volta, poi li aggiorna ogni 7 giorni. Tutti i 91 comuni hanno già la loro pagina (<code>/comune/nome/</code>): finché non ci sono attività mostra «Stiamo arrivando» e non viene indicizzata da Google.</p>
+<p class="muted">Consiglio: allargare pochi comuni alla volta, quando i primi sono stati controllati e lavorati dalle promoter. Attivi ora: <b><?= count($CA) ?></b> su <?= count(COMUNI) ?>.</p>
+<form method="post" class="form box"><?= $hid('comuni') ?>
+<div class="com-grid">
+<?php foreach (ZONE as $zk => $Z): ?>
+  <fieldset><legend><?= h($Z[0]) ?> <a href="#" onclick="this.closest('fieldset').querySelectorAll('input').forEach(i=>i.checked=true);return false" class="small">tutti</a></legend>
+  <?php foreach (comuni_di_zona($zk) as $ck => $c): $sx = $CS[$ck] ?? []; ?>
+    <label class="chk"><input type="checkbox" name="com[]" value="<?= $ck ?>"<?= in_array($ck, $CA, true) ? ' checked' : '' ?>> <?= h($c[0]) ?>
+      <small class="muted"><?= !empty($perCom[$ck]) ? num($perCom[$ck]) . ' attività' : '' ?><?= !empty($sx['data']) ? ' · ' . date('d/m', strtotime($sx['data'])) : (in_array($ck, $CA, true) ? ' · in coda' : '') ?></small></label>
+  <?php endforeach; ?>
+  </fieldset>
+<?php endforeach; ?>
+</div>
+<button class="btn">Salva i comuni attivi</button>
+</form>
+<?php if ($CA): ?>
+<form method="post" class="form box mt" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Importazione in corso, attendi…'"><?= $hid('comune_ora') ?>
+  <div class="row"><label>Importa subito un comune (1-2 minuti)<select name="c"><?php foreach ($CA as $ck) echo '<option value="' . $ck . '">' . h(COMUNI[$ck][0]) . '</option>'; ?></select></label></div>
+  <button class="btn-ghost">Importa ora</button>
+</form>
+<?php endif; ?>
 </section>
 <script>
 document.getElementById('osmGo').addEventListener('click', async function () {
@@ -427,6 +465,7 @@ document.getElementById('osmGo').addEventListener('click', async function () {
 </script>
 
 <?php elseif ($tab === 'promoter'):
+  echo '<datalist id="zone-napoliup"><option value="Napoli città">'; foreach (ZONE as $Z) echo '<option value="' . h($Z[0]) . '">'; foreach (COMUNI as $c) echo '<option value="' . h($c[0]) . '">'; foreach (QUARTIERI as $q) echo '<option value="' . h($q[0]) . '">'; echo '</datalist>';
   $PR = pro_tutti(); $CH = chat_leggi();
   $sel = preg_replace('/[^a-f0-9]/', '', $_GET['pr'] ?? '');
   if (!isset($PR[$sel]) && !isset($CH['conv'][$sel])) $sel = '';
@@ -466,7 +505,7 @@ document.getElementById('osmGo').addEventListener('click', async function () {
         <label>Nome e cognome<input name="nome" required maxlength="80"></label>
         <label>Email (per accedere)<input type="email" name="email" required maxlength="120"></label>
         <label>Cellulare<input name="tel" maxlength="40"></label>
-        <label>Zona / quartieri<input name="zona" maxlength="80" placeholder="Es. Vomero, Arenella"></label>
+        <label>Zona assegnata<input name="zona" maxlength="80" list="zone-napoliup" placeholder="Es. Area Flegrea, oppure Acerra, oppure Vomero"></label>
         <label>N. tesserino<input name="tesserino" maxlength="30"></label>
         <label>Ruolo<select name="ruolo"><option>Promoter</option><option>Team Leader</option><option>District Manager</option></select></label>
         <button class="btn">Crea accesso</button>
@@ -488,7 +527,7 @@ document.getElementById('osmGo').addEventListener('click', async function () {
     <?php if (isset($PR[$sel])): ?>
     <details class="box"><summary>Modifica dati</summary>
       <form class="ed" method="post"><?= $hid('p_modifica', '<input type="hidden" name="pid" value="' . h($sel) . '"><input type="hidden" name="ret_pr" value="' . h($sel) . '">') ?>
-        <?php foreach (['nome' => 'Nome', 'tel' => 'Cellulare', 'zona' => 'Zona', 'tesserino' => 'Tesserino', 'ruolo' => 'Ruolo'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($p[$k] ?? '') . '"></label>'; ?>
+        <?php foreach (['nome' => 'Nome', 'tel' => 'Cellulare', 'zona' => 'Zona assegnata', 'tesserino' => 'Tesserino', 'ruolo' => 'Ruolo'] as $k => $l) echo '<label>' . $l . '<input name="' . $k . '" value="' . h($p[$k] ?? '') . '"' . ($k === 'zona' ? ' list="zone-napoliup"' : '') . '></label>'; ?>
         <button>Salva</button></form>
     </details>
     <?php endif; ?>

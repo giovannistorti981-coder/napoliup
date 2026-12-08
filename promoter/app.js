@@ -89,16 +89,18 @@
       R = j; R.r.forEach(function (x) { x.k = norm(x[1] + ' ' + x[2] + ' ' + x[5] + ' ' + (j.q[x[4]] || '')); });
       var opt = function (o) { return Object.keys(o).sort(function (a, b) { return o[a].localeCompare(o[b]); }).map(function (k) { return '<option value="' + esc(k) + '">' + esc(o[k]) + '</option>'; }).join(''); };
       RF.q.insertAdjacentHTML('beforeend', opt(j.q)); RF.c.insertAdjacentHTML('beforeend', opt(j.cat));
-      $('[data-rub-info]').textContent = j.r.length.toLocaleString('it-IT') + ' attività di Napoli. Tocca un numero per chiamare. Aggiornata il ' + new Date(j.agg).toLocaleDateString('it-IT') + (navigator.onLine ? '' : ' (copia salvata sul tablet)') + '.';
+      if (j.z) { var zo = Object.keys(j.z).map(function (k) { return '<option value="' + esc(k) + '">' + esc(j.z[k]) + '</option>'; }).join(''); RF.z.insertAdjacentHTML('beforeend', zo); }
+      if (P.area) { if (P.area.z) RF.z.value = P.area.z; if (P.area.q) RF.q.value = P.area.q; } // parte dalla zona assegnata
+      $('[data-rub-info]').textContent = j.r.length.toLocaleString('it-IT') + ' attività di Napoli e provincia. Tocca un numero per chiamare. Aggiornata il ' + new Date(j.agg).toLocaleDateString('it-IT') + (navigator.onLine ? '' : ' (copia salvata sul tablet)') + '.';
       filtraRub();
     }).catch(function () { R = null; $('[data-rub-info]').textContent = 'Rubrica non disponibile: serve la connessione per scaricarla la prima volta.'; });
   }
   function filtraRub(piu) {
     if (!R || !R.r.length) return;
     if (!piu) quanti = 60;
-    var w = norm(RF.s.value).split(/\s+/).filter(Boolean), q = RF.q.value, c = RF.c.value, st = RF.st.value, tel = RF.tel.checked;
+    var w = norm(RF.s.value).split(/\s+/).filter(Boolean), q = RF.q.value, z = RF.z ? RF.z.value : '', c = RF.c.value, st = RF.st.value, tel = RF.tel.checked;
     var l = R.r.filter(function (x) {
-      if (q && x[4] !== q) return false; if (c && x[3] !== c) return false; if (st !== '' && String(x[8]) !== st) return false; if (tel && !x[6] && !x[7]) return false;
+      if (q && x[4] !== q) return false; if (z && (R.qz || {})[x[4]] !== z) return false; if (c && x[3] !== c) return false; if (st !== '' && String(x[8]) !== st) return false; if (tel && !x[6] && !x[7]) return false;
       for (var i = 0; i < w.length; i++) if (x.k.indexOf(w[i]) < 0) return false;
       return true;
     });

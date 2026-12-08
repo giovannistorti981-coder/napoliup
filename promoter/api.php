@@ -102,7 +102,7 @@ switch ($a) {
     foreach (cargar() as $x) $o[] = [$x['id'], $x['n'], $x['sub'] ?? '', $x['cat'] ?? '', $x['q'] ?? '', $x['d'] ?? '', $x['tel'] ?? '', $x['wa'] ?? '', !empty($x['dest']) ? 2 : (!empty($x['own']) ? 1 : 0)];
     usort($o, fn($a, $b) => strcasecmp($a[1], $b[1]));
     header('Cache-Control: private, no-cache');
-    esci_json(['r' => $o, 'cat' => array_map(fn($c) => $c[0], CATEGORIE), 'q' => array_map(fn($q) => $q[0], QUARTIERI), 'agg' => date('c')]);
+    esci_json(['r' => $o, 'cat' => array_map(fn($c) => $c[0], CATEGORIE), 'q' => array_map(fn($n) => $n[0], luoghi_menu()), 'z' => array_map(fn($z) => $z[0], ZONE) + ['napoli' => 'Napoli città'], 'qz' => array_map('zona_di', array_combine(array_keys(luoghi_menu()), array_keys(luoghi_menu()))), 'agg' => date('c')]);
 
   case 'pw':
     $att = (string)($_POST['att'] ?? ''); $n1 = (string)($_POST['pw1'] ?? '');
